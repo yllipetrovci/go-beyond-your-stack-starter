@@ -1,3 +1,45 @@
+# Bridgeform
+
+**Terraform, in the stack you already know.**
+
+Bridgeform is a learning tool for developers moving into Terraform/AWS. You pick
+the background you know best (TypeScript/React, Python/Django, Java/Spring,
+C#/.NET, or Docker/Kubernetes); the app transfers that knowledge onto every
+Terraform concept, sets a measurable starting maturity, and shows the remaining
+climb as a dots-and-line journey. Each concept comes with a bridge card: the shared
+idea, an anchor in your own stack, and where the analogy breaks. An agent
+personalizes the card and writes a check, with a curated fallback when the LLM is
+unavailable.
+
+**Built with:** Python 3.12 + FastAPI + SQLite, and Vue 3 + Vite + TypeScript.
+The declared build stack is Python; Vue is the UI.
+
+### Run locally
+
+```powershell
+# 1. Backend (from the repo root)
+python -m venv backend/.venv
+backend/.venv/Scripts/python.exe -m pip install -r backend/requirements-dev.txt
+backend/.venv/Scripts/python.exe -m uvicorn app.main:app --reload --app-dir backend
+
+# 2. Frontend (second terminal)
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. The Vite dev server proxies `/api` and `/health` to
+`http://127.0.0.1:8000`. API docs are at `http://127.0.0.1:8000/docs`.
+
+No keys are required: without `LLM_API_KEY` the agent endpoints return curated
+content with `mode="fallback"`, which is also the demo of graceful degradation.
+Copy `backend/.env.example` to `backend/.env` to enable the LLM. Never commit it.
+
+The model, data files, API and new UI are documented in `docs/concept.md`. Design
+history and decisions are in `PLAN.md` and `.worklog/README.md`.
+
+---
+
 # Go beyond your stack  
 
 **Build learning paths in an unfamiliar stack**

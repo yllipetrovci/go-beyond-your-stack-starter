@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bridgeform — wireframe v1</title>
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #d1d5db;
+      --soft: #e5e7eb;
+      --panel: #ffffff;
+      --bg: #e5e7eb;
+      --accent: #2563eb;
+      --note: #fef3c7;
+      --note-line: #f59e0b;
+      --green: #059669;
+      --amber: #d97706;
+      --blue: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    h1, h2, h3, p { margin: 0; }
+    button { font: inherit; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding: 12px 24px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: -0.02em; }
+    .mark { width: 24px; height: 24px; border: 2px solid var(--ink); border-radius: 7px; }
+    .tag { font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+    nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    nav button {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    nav button:hover { background: var(--soft); color: var(--ink); }
+    nav button.active { background: var(--ink); color: #fff; }
+    .status { margin-left: auto; display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); }
+    .status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+    main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .browser {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.10);
+    }
+    .chrome {
+      display: flex; align-items: center; gap: 7px;
+      padding: 10px 14px; background: #f3f4f6; border-bottom: 1px solid var(--line);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #d1d5db; }
+    .url {
+      margin-left: 10px; padding: 3px 10px; font-size: 11px; color: var(--muted);
+      background: #fff; border: 1px solid var(--line); border-radius: 6px;
+    }
+    .canvas { padding: 20px; background: #fff; min-height: 560px; }
+
+    .label { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .muted { color: var(--muted); }
+    .tiny { font-size: 11px; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--muted); background: #fff; }
+    .pill.green { color: var(--green); border-color: #a7f3d0; background: #ecfdf5; }
+    .pill.amber { color: var(--amber); border-color: #fde68a; background: #fffbeb; }
+    .pill.blue { color: var(--blue); border-color: #bfdbfe; background: #eff6ff; }
+    .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .btn.ghost { border-style: dashed; color: var(--muted); }
+    .btn.wide { width: 100%; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .link { color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .hr { height: 1px; background: var(--line); margin: 12px 0; }
+
+    .wf-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 18px; }
+    .wf-head h2 { font-size: 24px; letter-spacing: -0.02em; margin: 4px 0 6px; }
+    .wf-head p { font-size: 13px; color: var(--muted); max-width: 64ch; }
+
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+    .stack { display: grid; gap: 16px; }
+    .section { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fff; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+    .goals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .goal { border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 12px; font-weight: 600; background: #fafafa; cursor: pointer; }
+    .goal small { display: block; color: var(--muted); font-weight: 500; margin-top: 3px; }
+    .goal.selected { border: 2px solid var(--ink); background: #fff; padding: 9px; }
+    .goal.selected::after { content: "✓"; float: right; font-weight: 800; }
+
+    .search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; background: #fafafa; }
+    .search input { border: 0; background: transparent; outline: 0; width: 100%; font: inherit; font-size: 12px; }
+    .skill-list { display: grid; gap: 2px; }
+    .skill-row { display: flex; align-items: center; gap: 8px; padding: 6px 4px; font-size: 12px; border-bottom: 1px dashed #eceef2; }
+    .skill-row:last-child { border-bottom: 0; }
+    .skill-row .box { width: 12px; height: 12px; border: 1px solid #9ca3af; border-radius: 3px; }
+    .skill-row .add { margin-left: auto; font-weight: 800; color: var(--muted); }
+    .skill-row.root { font-weight: 700; }
+    .child { margin-left: 20px; }
+
+    .selected { display: grid; gap: 8px; margin-top: 8px; }
+    .sel { border: 1px solid var(--line); border-radius: 8px; padding: 9px; }
+    .sel-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+    .remove { color: var(--muted); font-weight: 700; cursor: pointer; }
+    .levels { display: flex; gap: 4px; margin: 7px 0 4px; }
+    .levels span { width: 26px; height: 22px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 5px; font-size: 10px; color: var(--muted); }
+    .levels span.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
+
+    .textarea { margin-top: 6px; min-height: 58px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--muted); background: #fafafa; }
+
+    .rail { display: grid; gap: 12px; position: sticky; top: 84px; }
+    .rail-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fafafa; }
+    .rail-card.privacy { background: #f0f9ff; border-color: #bae6fd; font-size: 11px; color: #075985; }
+    .big { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0; }
+    .checklist { display: grid; gap: 7px; font-size: 11px; color: var(--muted); }
+    .checklist b { color: var(--ink); font-weight: 700; }
+    .checklist span { color: var(--green); font-weight: 800; margin-right: 4px; }
+
+    .statebar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .statebar button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .statebar button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+    .banner { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 12px; }
+    .banner.amber { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .banner.blue { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+
+    .summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fafafa; }
+    .summary h3 { font-size: 15px; }
+    .summary p { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .summary .stats { display: flex; gap: 14px; }
+    .summary .stat { text-align: center; }
+    .summary .stat b { display: block; font-size: 18px; }
+    .summary .stat span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .filters { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 10px; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg span { padding: 5px 10px; font-size: 11px; font-weight: 600; color: var(--muted); border-right: 1px solid var(--line); }
+    .seg span:last-child { border-right: 0; }
+    .seg span.on { background: var(--ink); color: #fff; }
+    .sort { font-size: 11px; color: var(--muted); }
+
+    .cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .col-head { display: flex; align-items: center; gap: 7px; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 7px; }
+    .col-head .dot { width: 8px; height: 8px; }
+    .col-head.skip { color: var(--green); } .col-head.skip .dot { background: var(--green); }
+    .col-head.brush { color: var(--amber); } .col-head.brush .dot { background: var(--amber); }
+    .col-head.learn { color: var(--blue); } .col-head.learn .dot { background: var(--blue); }
+    .col-head em { color: var(--muted); font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; }
+
+    .card { border: 1px solid var(--line); border-radius: 9px; padding: 10px; background: #fff; margin-bottom: 8px; }
+    .card.expanded { box-shadow: 0 0 0 2px var(--ink); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+    .card-head .more { color: var(--muted); }
+    .analogy { font-size: 11px; color: #374151; margin-top: 5px; }
+    .meta { font-size: 10px; color: var(--muted); margin-top: 5px; }
+    .actions { display: flex; gap: 6px; margin-top: 8px; }
+    .actions span { font-size: 10px; font-weight: 700; border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; color: var(--muted); cursor: pointer; }
+    .why { margin-top: 8px; padding: 8px; border-left: 2px solid var(--line); background: #fafafa; font-size: 10.5px; color: #4b5563; }
+
+    .sticky { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fafafa; }
+    .fab { float: right; margin-top: 8px; border: 1px dashed #9ca3af; border-radius: 999px; padding: 5px 12px; font-size: 11px; font-weight: 700; color: var(--muted); background: #fff; }
+
+    .path-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+    .fit { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .fit span { padding: 5px 9px; font-size: 11px; color: var(--muted); border-right: 1px solid var(--line); }
+    .fit span:last-child { border-right: 0; }
+    .fit span.on { background: var(--ink); color: #fff; font-weight: 700; }
+    .session { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+    .session-head { display: flex; justify-content: space-between; padding: 8px 12px; background: #f3f4f6; font-size: 11px; font-weight: 700; }
+    .step-row { display: flex; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line); align-items: flex-start; }
+    .step-row.first { background: #f0fdfa; }
+    .step-index { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 10px; font-weight: 700; flex: none; background: #fff; }
+    .step-main { flex: 1; min-width: 0; }
+    .step-main b { font-size: 12px; }
+    .step-main p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .step-meta { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+    .step-meta span { font-size: 9.5px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; color: var(--muted); }
+    .step-actions { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+    .step-actions .btn { padding: 4px 8px; font-size: 10px; }
+
+    .progress-grid { display: grid; grid-template-columns: 120px 1fr 240px; gap: 12px; align-items: stretch; margin-bottom: 14px; }
+    .ring-wrap { border: 1px solid var(--line); border-radius: 10px; display: grid; place-items: center; padding: 10px; }
+    .ring { position: relative; width: 76px; height: 76px; border-radius: 50%; background: conic-gradient(var(--ink) 0 62%, #e5e7eb 62% 100%); }
+    .ring::after { content: "62%"; position: absolute; inset: 9px; background: #fff; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 800; }
+    .next-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+    .next-card h3 { font-size: 14px; margin-bottom: 4px; }
+    .next-card p { font-size: 11px; color: var(--muted); }
+    .next-card .btn { margin-top: 9px; }
+    .stat-col { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; }
+    .stat-col div { display: flex; justify-content: space-between; font-size: 11px; }
+    .stat-col b { font-size: 13px; }
+
+    .timeline { display: grid; gap: 7px; }
+    .timeline-row { display: flex; align-items: center; gap: 9px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 11px; }
+    .timeline-row .status { margin-left: auto; }
+    .timeline-row.done { background: #f0fdf4; }
+    .timeline-row.current { box-shadow: 0 0 0 2px var(--ink); }
+    .diff { border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 10px; padding: 11px; font-size: 11px; color: #1e3a8a; }
+    .diff b { display: block; margin-bottom: 4px; }
+    .diff .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+    .diff .chips span { background: #fff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 1px 7px; font-size: 10px; }
+
+    .lab-grid { display: grid; grid-template-columns: 1.05fr 1fr 1fr; gap: 10px; }
+    .pane { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-height: 420px; }
+    .pane-head { padding: 8px 10px; border-bottom: 1px solid var(--line); background: #f3f4f6; font-size: 11px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .pane-body { padding: 10px; flex: 1; }
+    .diagram { position: relative; height: 100%; min-height: 330px; }
+    .vpc { position: absolute; inset: 8px 8px 90px 8px; border: 1px dashed #6b7280; border-radius: 9px; padding: 22px 10px 10px; }
+    .vpc::before { content: "VPC 10.0.0.0/16"; position: absolute; top: 6px; left: 10px; font-size: 9px; color: var(--muted); }
+    .subnet { border: 1px dashed #9ca3af; border-radius: 7px; padding: 20px 8px 8px; position: relative; }
+    .subnet::before { content: "public subnet"; position: absolute; top: 5px; left: 8px; font-size: 9px; color: var(--muted); }
+    .node { border: 1px solid #6b7280; border-radius: 6px; padding: 8px; font-size: 10px; font-weight: 700; text-align: center; margin-bottom: 7px; background: #fff; }
+    .node.s3 { position: absolute; right: 10px; bottom: 14px; width: 82px; margin: 0; }
+    .arrow { text-align: center; color: #9ca3af; font-size: 14px; line-height: 1; margin: 2px 0; }
+    .code { font-family: Consolas, Menlo, monospace; font-size: 9.5px; line-height: 1.7; color: #374151; }
+    .code .k { color: #1d4ed8; font-weight: 700; }
+    .code .s { color: #047857; }
+    .term { background: #111827; color: #e5e7eb; border-radius: 7px; padding: 8px; font-family: Consolas, Menlo, monospace; font-size: 9.5px; line-height: 1.75; }
+    .term .ok { color: #6ee7b7; }
+    .term .warn { color: #fcd34d; }
+    .term .cmd { color: #93c5fd; }
+    .chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+    .chips span { border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px; font-size: 9.5px; color: var(--muted); }
+    .chips span.disabled { opacity: 0.45; text-decoration: line-through; }
+
+    .flow-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+    .flow { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+    .stepcard { flex: 1 1 150px; border: 1px solid var(--line); border-radius: 9px; padding: 10px; background: #fafafa; }
+    .stepcard .n { font-size: 10px; font-weight: 800; color: var(--muted); }
+    .stepcard b { display: block; font-size: 12px; margin: 4px 0; }
+    .stepcard p { font-size: 10.5px; color: var(--muted); }
+    .arrow-h { align-self: center; color: #9ca3af; font-size: 18px; }
+    .branches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .branch { border: 1px solid var(--line); border-radius: 9px; padding: 10px; font-size: 11px; background: #fff; }
+    .branch b { display: block; margin-bottom: 4px; font-size: 11px; }
+    .branch.amber { background: #fffbeb; border-color: #fde68a; }
+    .branch.blue { background: #eff6ff; border-color: #bfdbfe; }
+    .branch.green { background: #f0fdf4; border-color: #bbf7d0; }
+
+    .empty, .loading { padding: 30px; text-align: center; border: 1px dashed #9ca3af; border-radius: 10px; color: var(--muted); font-size: 12px; }
+    .skeleton { display: grid; gap: 8px; margin-top: 12px; }
+    .skeleton .line { height: 10px; border-radius: 5px; background: #e5e7eb; }
+    .skeleton .line.w40 { width: 40%; } .skeleton .line.w70 { width: 70%; } .skeleton .line.w90 { width: 90%; }
+
+    .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+    .note { background: var(--note); border-left: 3px solid var(--note-line); border-radius: 6px; padding: 10px 12px; font-size: 11.5px; line-height: 1.5; }
+    .note b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 3px; }
+
+    /* Gap preview states */
+    #gap-canvas .gap-loading, #gap-canvas .gap-empty { display: none; }
+    #gap-canvas .banner.degraded { display: none; }
+    #gap-canvas[data-state="loading"] .gap-normal { display: none; }
+    #gap-canvas[data-state="loading"] .gap-loading { display: block; }
+    #gap-canvas[data-state="empty"] .gap-normal { display: none; }
+    #gap-canvas[data-state="empty"] .gap-empty { display: block; }
+    #gap-canvas[data-state="degraded"] .banner.degraded { display: flex; }
+
+    @media (max-width: 1000px) {
+      .grid2, .cols3, .progress-grid, .lab-grid, .branches, .notes { grid-template-columns: 1fr; }
+      .rail { position: static; }
+      .goals { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="mark"></span> Bridgeform <span class="tag">wireframe v1</span></div>
+    <nav aria-label="Wireframe screens">
+      <button class="active" data-screen="flow">Flow</button>
+      <button data-screen="profile">1 · Profile</button>
+      <button data-screen="gap">2 · Gap analysis</button>
+      <button data-screen="path">3 · Path</button>
+      <button data-screen="progress">Progress</button>
+      <button data-screen="lab">Lab</button>
+    </nav>
+    <div class="status"><span class="dot"></span> low-fidelity · no backend</div>
+  </header>
+
+  <main>
+    <!-- FLOW -->
+    <section class="panel active" data-panel="flow" aria-label="User flow">
+      <div class="flow-head">
+        <div>
+          <span class="label">User journey</span>
+          <h2 style="font-size:24px;margin:4px 0 4px;">From zero to a built project</h2>
+          <p class="muted" style="font-size:13px;">One path through the product; branches show what changes when things go wrong.</p>
+        </div>
+        <span class="pill">≈ 12 min first session</span>
+      </div>
+      <div class="flow">
+        <div class="stepcard"><span class="n">01</span><b>Profile</b><p>Goal preset + known skills with levels.</p></div>
+        <div class="arrow-h">→</div>
+        <div class="stepcard"><span class="n">02</span><b>Analyze</b><p>Map transfer, find gaps, estimate time.</p></div>
+        <div class="arrow-h">→</div>
+        <div class="stepcard"><span class="n">03</span><b>Gap</b><p>Skip / brush-up / learn, with reasons.</p></div>
+        <div class="arrow-h">→</div>
+        <div class="stepcard"><span class="n">04</span><b>Path</b><p>Ordered sessions, 15–45 min each.</p></div>
+        <div class="arrow-h">→</div>
+        <div class="stepcard"><span class="n">05</span><b>Progress</b><p>Done, next, replans with a diff.</p></div>
+        <div class="arrow-h">→</div>
+        <div class="stepcard"><span class="n">06</span><b>Lab</b><p>Canvas + safe Terraform CLI.</p></div>
+      </div>
+      <div class="branches">
+        <div class="branch amber"><b>LLM call fails</b>Curated analogies stay; amber banner; retry button. The flow never blocks.</div>
+        <div class="branch blue"><b>Profile changes</b>Gap is marked stale; replan previews added/removed steps before applying.</div>
+        <div class="branch green"><b>Everything transfers</b>All-skipped celebration; suggest a stretch goal instead of an empty path.</div>
+      </div>
+      <div class="notes">
+        <div class="note"><b>Why</b>Six steps is the smallest flow that still proves all five challenge capabilities.</div>
+        <div class="note"><b>Trust</b>Every automated verdict has a visible source and an override. No black boxes.</div>
+        <div class="note"><b>Time</b>First session targets under 15 minutes to the first credible skip list.</div>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section class="panel" data-panel="profile" aria-label="Profile wireframe">
+      <div class="browser">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">bridgeform.local/profile</span></div>
+        <div class="canvas">
+          <div class="wf-head">
+            <div>
+              <span class="label">Step 1 of 3</span>
+              <h2>What do you already know?</h2>
+              <p>We map Terraform and AWS concepts to what you already use, so you only learn what is new.</p>
+            </div>
+            <span class="pill">Draft saved in this browser</span>
+          </div>
+
+          <div class="grid2">
+            <div class="stack">
+              <div class="section">
+                <span class="label">Your goal</span>
+                <div class="goals">
+                  <div class="goal selected">Deploy AWS foundations with Terraform<small>VPC, subnet, SG, EC2, S3</small></div>
+                  <div class="goal">Pass a Terraform interview<small>Concepts + scenarios</small></div>
+                  <div class="goal">Migrate an AWS project<small>From console to code</small></div>
+                  <div class="goal">Something else<small>Type your own goal</small></div>
+                </div>
+              </div>
+
+              <div class="section">
+                <div class="row-between"><span class="label">Add skills</span><span class="tiny muted">100 in catalog</span></div>
+                <div class="search"><span>⌕</span><input placeholder="Search 100 skills — try Docker, SQL, Git" aria-label="Search skills"></div>
+                <div class="skill-list">
+                  <div class="skill-row root"><span class="box"></span> Docker <span class="add">+</span></div>
+                  <div class="skill-row root"><span class="box"></span> JavaScript <span class="add">+</span></div>
+                  <div class="skill-row child"><span class="box"></span> PostgreSQL <span class="add">+</span></div>
+                  <div class="skill-row child"><span class="box"></span> TypeScript <span class="add">+</span></div>
+                  <div class="skill-row root"><span class="box"></span> DevOps <span class="add">+</span></div>
+                  <div class="skill-row child"><span class="box"></span> Terraform <span class="add">+</span></div>
+                  <div class="skill-row child"><span class="box"></span> Kubernetes <span class="add">+</span></div>
+                </div>
+              </div>
+
+              <div class="section">
+                <div class="row-between"><span class="label">Selected · 3</span><span class="link">Clear</span></div>
+                <div class="selected">
+                  <div class="sel">
+                    <div class="sel-head">Docker <span class="remove">×</span></div>
+                    <div class="levels"><span>1</span><span>2</span><span>3</span><span class="on">4</span><span>5</span></div>
+                    <div class="tiny muted">4 · Can build alone</div>
+                  </div>
+                  <div class="sel">
+                    <div class="sel-head">Kubernetes <span class="remove">×</span></div>
+                    <div class="levels"><span>1</span><span>2</span><span>3</span><span class="on">4</span><span>5</span></div>
+                    <div class="tiny muted">3 · Can write with help</div>
+                  </div>
+                  <div class="sel">
+                    <div class="sel-head">AWS <span class="remove">×</span></div>
+                    <div class="levels"><span>1</span><span class="on">2</span><span>3</span><span>4</span><span>5</span></div>
+                    <div class="tiny muted">2 · Can read</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section">
+                <span class="label">Anything else? (optional)</span>
+                <div class="textarea">I run Docker Compose daily and use kubectl for deploys. I have clicked around the AWS console but never written IaC.</div>
+                <div class="tiny muted" style="margin-top:5px;">128 / 500 characters · kept local until you submit</div>
+              </div>
+            </div>
+
+            <aside class="rail">
+              <div class="rail-card">
+                <span class="label">Summary</span>
+                <div class="big">3 skills</div>
+                <div class="tiny muted">Strongest: Docker · 4/5</div>
+                <div class="hr"></div>
+                <div class="checklist">
+                  <div><span>✓</span><b>Map transfer</b> to 23 concepts</div>
+                  <div><span>✓</span><b>List gaps</b> with reasons</div>
+                  <div><span>✓</span><b>Build a path</b> with time estimates</div>
+                </div>
+              </div>
+              <div class="rail-card privacy">
+                No account needed. Your draft stays in this browser. Nothing is sent to an LLM until you run the analysis.
+              </div>
+              <button class="btn primary wide">Find my gaps →</button>
+              <button class="btn wide">I'm completely new to this</button>
+            </aside>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <div class="note"><b>Why</b>Goal first, skills second. The goal decides which concepts matter, so the user never browses all 100 skills blindly.</div>
+        <div class="note"><b>States</b>Catalog loading → skeleton rows. Catalog error → retry card, form still usable. Empty selection → CTA disabled with a helper line.</div>
+        <div class="note"><b>Interaction</b>Levels use words, not just numbers. Free text is optional and capped softly. Draft restores on return.</div>
+      </div>
+    </section>
+
+    <!-- GAP -->
+    <section class="panel" data-panel="gap" aria-label="Gap analysis wireframe">
+      <div class="statebar">
+        <span class="label" style="display:inline;">Preview state</span>
+        <button class="on" data-gap="normal">Normal</button>
+        <button data-gap="loading">Analyzing</button>
+        <button data-gap="degraded">LLM degraded</button>
+        <button data-gap="empty">All skipped</button>
+      </div>
+      <div class="browser">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">bridgeform.local/gap</span></div>
+        <div class="canvas" id="gap-canvas" data-state="normal">
+          <div class="banner amber degraded"><b>Agent offline</b> — showing curated analogies. Everything still works. <span class="link">Retry</span></div>
+
+          <div class="gap-normal">
+            <div class="summary">
+              <div>
+                <h3>You can skip 6 of 23 concepts.</h3>
+                <p>4 need a brush-up, 13 are new. Estimated path: <b>6 h 10 m</b> <span class="muted">(was 9 h 30 m)</span>.</p>
+              </div>
+              <div class="stats">
+                <div class="stat"><b style="color:var(--green)">6</b><span>skip</span></div>
+                <div class="stat"><b style="color:var(--amber)">4</b><span>brush-up</span></div>
+                <div class="stat"><b style="color:var(--blue)">13</b><span>learn</span></div>
+              </div>
+            </div>
+
+            <div class="filters">
+              <div class="seg"><span class="on">All</span><span>Skip</span><span>Brush-up</span><span>Learn</span></div>
+              <div class="row-between" style="gap:10px;">
+                <span class="sort">Sort: path order ▾</span>
+                <span class="sort">Search results…</span>
+              </div>
+            </div>
+
+            <div class="cols3">
+              <div>
+                <div class="col-head skip"><span class="dot"></span>Skip <em>6</em></div>
+                <div class="card"><div class="card-head">Providers &amp; init <span class="more">⋯</span></div><div class="analogy">docker pull ≈ terraform init</div><div class="meta">from Docker · high confidence</div><div class="actions"><span>Explain</span><span>Override ▾</span></div></div>
+                <div class="card"><div class="card-head">Resources <span class="more">⋯</span></div><div class="analogy">Compose service ≈ resource block</div><div class="meta">from Docker Compose · high</div><div class="actions"><span>Explain</span><span>Override ▾</span></div></div>
+                <div class="card expanded">
+                  <div class="card-head">Plan &amp; apply <span class="more">⋯</span></div>
+                  <div class="analogy">kubectl apply ≈ terraform apply</div>
+                  <div class="meta">from Kubernetes · high confidence</div>
+                  <div class="why">Both read a desired state and converge the real system to it. Terraform adds a persisted state file, so it can also delete what is no longer declared.</div>
+                  <div class="actions"><span>Explain</span><span>Override ▾</span><span>Remove</span></div>
+                </div>
+                <div class="card"><div class="card-head">State <span class="more">⋯</span></div><div class="analogy">docker inspect ≈ terraform state</div><div class="meta">from Docker · medium</div><div class="actions"><span>Explain</span><span>Override ▾</span></div></div>
+              </div>
+
+              <div>
+                <div class="col-head brush"><span class="dot"></span>Brush-up <em>4</em></div>
+                <div class="card"><div class="card-head">Variables &amp; tfvars <span class="more">⋯</span></div><div class="analogy">env vars, but typed and validated</div><div class="meta">from any language · medium</div><div class="actions"><span>Explain</span><span>Override ▾</span></div></div>
+                <div class="card"><div class="card-head">Outputs <span class="more">⋯</span></div><div class="analogy">function return values</div><div class="meta">from programming · medium</div><div class="actions"><span>Explain</span><span>Override ▾</span></div></div>
+                <div class="card"><div class="card-head">Data sources <span class="more">⋯</span></div><div class="analogy">read-only API lookups</div><div class="meta">from REST APIs · medium</div><div class="actions"><span>Explain</span><span>Override ▾</span></div></div>
+              </div>
+
+              <div>
+                <div class="col-head learn"><span class="dot"></span>Learn <em>13</em></div>
+                <div class="card"><div class="card-head">HCL modules <span class="more">⋯</span></div><div class="analogy">reusable functions with inputs</div><div class="meta">partial transfer · 35 min</div><div class="actions"><span>Explain</span><span>Override ▾</span></div></div>
+                <div class="card"><div class="card-head">IAM roles &amp; policies <span class="more">⋯</span></div><div class="analogy">new: AWS permission model</div><div class="meta">no close match · 25 min</div><div class="actions"><span>Explain</span><span>Override ▾</span></div></div>
+                <div class="card"><div class="card-head">VPC, subnets, SGs <span class="more">⋯</span></div><div class="analogy">new: network layout</div><div class="meta">no close match · 35 min</div><div class="actions"><span>Explain</span><span>Override ▾</span></div></div>
+              </div>
+            </div>
+
+            <div class="sticky">
+              <span class="tiny muted">Editable: override any verdict, add a skill, remove a concept.</span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn ghost">+ Add a skill</button>
+                <button class="btn primary">Build my path · 17 concepts · 6 h 10 m</button>
+              </div>
+            </div>
+            <div class="fab">✦ Ask the agent</div>
+          </div>
+
+          <div class="gap-loading">
+            <div class="summary">
+              <div><h3>Mapping 3 skills → 23 concepts…</h3><p class="muted">Checking transfer, prerequisites and time estimates.</p></div>
+              <span class="pill blue">step 2 of 3</span>
+            </div>
+            <div class="cols3" style="margin-top:14px;">
+              <div class="skeleton"><div class="line w40"></div><div class="line w90"></div><div class="line w70"></div><div class="line w90"></div><div class="line w70"></div></div>
+              <div class="skeleton"><div class="line w40"></div><div class="line w90"></div><div class="line w70"></div><div class="line w90"></div></div>
+              <div class="skeleton"><div class="line w40"></div><div class="line w90"></div><div class="line w70"></div><div class="line w90"></div><div class="line w70"></div></div>
+            </div>
+          </div>
+
+          <div class="gap-empty">
+            <div class="empty">
+              <h3 style="color:var(--ink);margin-bottom:6px;">Nothing left to learn for this goal.</h3>
+              <p>You already cover all 23 concepts. Try a stretch goal: modules, remote state, or a Lambda deployment.</p>
+              <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;">
+                <button class="btn primary">Pick a stretch goal</button>
+                <button class="btn">Back to profile</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <div class="note"><b>Why</b>Three columns make the core promise visible at a glance. The summary answers "is this worth it?" before the user reads a single card.</div>
+        <div class="note"><b>Trust</b>Analogy + source + confidence on every card. Overrides are immediate and undoable; "Reset to suggested" always exists.</div>
+        <div class="note"><b>Degraded</b>Amber banner keeps the curated result fully usable. The agent is an enhancement, never a dependency.</div>
+      </div>
+    </section>
+
+    <!-- PATH -->
+    <section class="panel" data-panel="path" aria-label="Learning path wireframe">
+      <div class="browser">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">bridgeform.local/path</span></div>
+        <div class="canvas">
+          <div class="path-head">
+            <div>
+              <span class="label">Step 3 of 3</span>
+              <h2 style="font-size:24px;margin:4px 0 4px;">Your path</h2>
+              <p class="muted" style="font-size:13px;">17 concepts · 6 h 10 m · ordered by prerequisites</p>
+            </div>
+            <div class="fit"><span class="on">20 min/day</span><span>1 h/day</span><span>weekend</span></div>
+          </div>
+
+          <div class="grid2">
+            <div class="stack">
+              <div class="session">
+                <div class="session-head"><span>Session 1 · 45 min</span><span class="muted">Start here</span></div>
+                <div class="step-row first">
+                  <div class="step-index">1</div>
+                  <div class="step-main"><b>Terraform state</b><p>Why Terraform remembers what it built — and what happens when the file drifts.</p><div class="step-meta"><span>25 min</span><span>prereq: init</span><span>resource: docs</span></div></div>
+                  <div class="step-actions"><button class="btn primary">Start</button></div>
+                </div>
+                <div class="step-row">
+                  <div class="step-index">2</div>
+                  <div class="step-main"><b>Variables &amp; tfvars</b><p>Typed inputs, defaults and precedence — close to env vars.</p><div class="step-meta"><span>20 min</span><span>no prereq</span></div></div>
+                  <div class="step-actions"><button class="btn">Mark done</button></div>
+                </div>
+              </div>
+
+              <div class="session">
+                <div class="session-head"><span>Session 2 · 50 min</span><span class="muted">Tomorrow</span></div>
+                <div class="step-row">
+                  <div class="step-index">3</div>
+                  <div class="step-main"><b>AWS provider authentication</b><p>How Terraform finds credentials, and why roles beat long-lived keys.</p><div class="step-meta"><span>20 min</span><span>prereq: providers</span></div></div>
+                  <div class="step-actions"><button class="btn">Mark done</button></div>
+                </div>
+                <div class="step-row">
+                  <div class="step-index">4</div>
+                  <div class="step-main"><b>VPC and subnets</b><p>The network foundation every later resource sits in.</p><div class="step-meta"><span>35 min</span><span>prereq: regions</span></div></div>
+                  <div class="step-actions"><button class="btn">Mark done</button></div>
+                </div>
+              </div>
+
+              <div class="banner blue" style="margin-top:4px;">Profile changed after this path was built. <span class="link">Preview replan</span></div>
+            </div>
+
+            <aside class="rail">
+              <div class="rail-card">
+                <span class="label">Why this order</span>
+                <div class="checklist" style="margin-top:8px;">
+                  <div><b>1.</b> State before plan: you cannot read a diff without knowing what is tracked.</div>
+                  <div><b>2.</b> Variables before modules: modules take typed inputs.</div>
+                  <div><b>3.</b> Network before compute: EC2 needs a subnet and SG.</div>
+                </div>
+              </div>
+              <div class="rail-card">
+                <span class="label">If you have 20 minutes</span>
+                <div class="big" style="font-size:15px;">Terraform state</div>
+                <div class="tiny muted">The one step that unblocks the most later concepts.</div>
+                <button class="btn primary wide" style="margin-top:8px;">Open step</button>
+              </div>
+              <div class="diff">
+                <b>Replan preview</b>
+                Because you added Docker: 2 steps removed, 1 reordered.
+                <div class="chips"><span>−2 removed</span><span>↻ 1 reordered</span><span>6 h 10 m → 5 h 35 m</span></div>
+                <button class="btn wide" style="margin-top:8px;">Apply replan</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <div class="note"><b>Why</b>Steps are small enough to start now. The rail answers "why this order?" before the user doubts it.</div>
+        <div class="note"><b>Control</b>"I already know this" is allowed but warns what it unblocks. Prerequisites are never silently broken.</div>
+        <div class="note"><b>Replan</b>Never silent: preview the diff, then apply. Old path stays visible until confirmed.</div>
+      </div>
+    </section>
+
+    <!-- PROGRESS -->
+    <section class="panel" data-panel="progress" aria-label="Progress wireframe">
+      <div class="browser">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">bridgeform.local/progress</span></div>
+        <div class="canvas">
+          <div class="wf-head">
+            <div><span class="label">Progress</span><h2>Where you are</h2><p>One next action, the rest is history.</p></div>
+            <span class="pill green">On track · 3 h 40 m left</span>
+          </div>
+
+          <div class="progress-grid">
+            <div class="ring-wrap"><div class="ring"></div></div>
+            <div class="next-card">
+              <span class="label">Next up</span>
+              <h3>AWS provider authentication</h3>
+              <p>20 min · unblocks IAM, VPC and S3. You already know credentials from the AWS console.</p>
+              <button class="btn primary">Open step →</button>
+            </div>
+            <div class="stat-col">
+              <div><span class="muted">Steps done</span><b>7 / 18</b></div>
+              <div><span class="muted">Skipped</span><b>2</b></div>
+              <div><span class="muted">Time invested</span><b>2 h 30 m</b></div>
+              <div><span class="muted">Path version</span><b>v2</b></div>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div class="stack">
+              <div class="timeline">
+                <div class="timeline-row done"><span>✓</span> Terraform state <span class="pill green" style="margin-left:auto;">self</span></div>
+                <div class="timeline-row done"><span>✓</span> Variables &amp; tfvars <span class="pill green" style="margin-left:auto;">quiz 4/5</span></div>
+                <div class="timeline-row done"><span>✓</span> Providers &amp; init <span class="pill" style="margin-left:auto;">skipped</span></div>
+                <div class="timeline-row current"><span>▸</span> AWS provider authentication <span class="pill blue" style="margin-left:auto;">now</span></div>
+                <div class="timeline-row"><span>4</span> VPC and subnets <span class="pill" style="margin-left:auto;">next</span></div>
+                <div class="timeline-row"><span>5</span> Security groups <span class="pill" style="margin-left:auto;">upcoming</span></div>
+              </div>
+            </div>
+            <aside class="rail">
+              <div class="diff">
+                <b>Path changed · v1 → v2</b>
+                You added Docker, so two steps were removed and one moved earlier.
+                <div class="chips"><span>−2 removed</span><span>↻ 1 reordered</span><span>−35 min</span></div>
+                <button class="btn wide" style="margin-top:8px;">View diff</button>
+              </div>
+              <div class="rail-card">
+                <span class="label">Almost there</span>
+                <div class="tiny muted" style="margin-top:5px;">Lab unlocks at 100%. Build the VPC + EC2 + S3 project you have been learning.</div>
+                <button class="btn wide" style="margin-top:8px;" disabled>Open Lab (locked)</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <div class="note"><b>Why</b>Five-second answer: percentage, next step, time left. Everything else is secondary.</div>
+        <div class="note"><b>Evidence</b>Done badges distinguish self-report from quiz. Neither blocks progress, but the difference is honest.</div>
+        <div class="note"><b>Change</b>The diff card explains why the path moved; the user can inspect before trusting it.</div>
+      </div>
+    </section>
+
+    <!-- LAB -->
+    <section class="panel" data-panel="lab" aria-label="Terraform lab wireframe">
+      <div class="browser">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">bridgeform.local/lab</span></div>
+        <div class="canvas">
+          <div class="wf-head">
+            <div><span class="label">Final build</span><h2>Terraform lab</h2><p>Build the AWS foundation you just learned. Canvas and code stay in sync.</p></div>
+            <span class="pill amber">Sandbox · no real AWS calls</span>
+          </div>
+
+          <div class="lab-grid">
+            <div class="pane">
+              <div class="pane-head"><span>Canvas</span><span class="tiny muted">click a node</span></div>
+              <div class="pane-body">
+                <div class="diagram">
+                  <div class="vpc">
+                    <div class="subnet">
+                      <div class="node">EC2 instance</div>
+                      <div class="arrow">↕</div>
+                      <div class="node">security group</div>
+                    </div>
+                  </div>
+                  <div class="node s3">S3 bucket</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane">
+              <div class="pane-head"><span>main.tf</span><span class="tiny muted">variables · outputs</span></div>
+              <div class="pane-body">
+                <div class="code">
+                  <div><span class="k">provider</span> "aws" {</div>
+                  <div>&nbsp;&nbsp;region = <span class="s">"eu-west-1"</span></div>
+                  <div>}</div>
+                  <div>&nbsp;</div>
+                  <div><span class="k">resource</span> "aws_vpc" "main" {</div>
+                  <div>&nbsp;&nbsp;cidr_block = <span class="s">"10.0.0.0/16"</span></div>
+                  <div>}</div>
+                  <div>&nbsp;</div>
+                  <div><span class="k">resource</span> "aws_subnet" "public" {</div>
+                  <div>&nbsp;&nbsp;vpc_id = aws_vpc.main.id</div>
+                  <div>&nbsp;&nbsp;cidr_block = <span class="s">"10.0.1.0/24"</span></div>
+                  <div>}</div>
+                  <div>&nbsp;</div>
+                  <div><span class="k">resource</span> "aws_instance" "app" {</div>
+                  <div>&nbsp;&nbsp;subnet_id = aws_subnet.public.id</div>
+                  <div>}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane">
+              <div class="pane-head"><span>Terminal</span><span class="tiny muted">allowlisted</span></div>
+              <div class="pane-body">
+                <div class="chips">
+                  <span>init</span><span>validate</span><span>plan</span><span class="disabled">apply</span>
+                </div>
+                <div class="term" style="margin-top:8px;">
+                  <div><span class="cmd">$ terraform init</span></div>
+                  <div><span class="ok">✓ providers installed</span></div>
+                  <div><span class="cmd">$ terraform validate</span></div>
+                  <div><span class="ok">✓ configuration is valid</span></div>
+                  <div><span class="cmd">$ terraform plan</span></div>
+                  <div><span class="warn">+3 to add  ~1 to change</span></div>
+                  <div class="muted">apply disabled: sandbox only</div>
+                </div>
+                <button class="btn primary wide" style="margin-top:10px;">Run next command</button>
+                <div class="tiny muted" style="margin-top:6px;">LocalStack can enable a real local apply.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <div class="note"><b>Why</b>Canvas answers "what am I building?"; code answers "how?"; terminal proves it is real Terraform.</div>
+        <div class="note"><b>Safety</b>Only read-only commands run by default. Apply is visibly disabled with the reason, not hidden.</div>
+        <div class="note"><b>Link</b>Clicking a node scrolls and highlights the matching HCL block — the bridge between the diagram and the code.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const panels = Array.from(document.querySelectorAll('[data-panel]'));
+    const navButtons = Array.from(document.querySelectorAll('[data-screen]'));
+
+    function showScreen(name) {
+      panels.forEach(function (panel) {
+        panel.classList.toggle('active', panel.dataset.panel === name);
+      });
+      navButtons.forEach(function (button) {
+        button.classList.toggle('active', button.dataset.screen === name);
+        button.setAttribute('aria-pressed', String(button.dataset.screen === name));
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    navButtons.forEach(function (button) {
+      button.addEventListener('click', function () { showScreen(button.dataset.screen); });
+    });
+
+    const gapCanvas = document.getElementById('gap-canvas');
+    const gapButtons = Array.from(document.querySelectorAll('[data-gap]'));
+
+    function setGapState(state) {
+      gapCanvas.dataset.state = state;
+      gapButtons.forEach(function (button) {
+        button.classList.toggle('on', button.dataset.gap === state);
+      });
+    }
+
+    gapButtons.forEach(function (button) {
+      button.addEventListener('click', function () { setGapState(button.dataset.gap); });
+    });
+  </script>
+</body>
+</html>

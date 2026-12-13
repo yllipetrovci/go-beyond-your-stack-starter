@@ -1,0 +1,559 @@
+[
+  {
+    "code": "TF-01",
+    "idea": "Describe the end state in a file and let a tool make it real. You already do this every time you render UI from code.",
+    "boundary": "Rendering pixels is instant and free. Terraform changes real, billable infrastructure and can fail halfway through.",
+    "anchors": {
+      "typescript": {
+        "label": "React render()",
+        "snippet": "function App() { return <Infra env='prod' /> }",
+        "note": "You declare the UI; React builds it. Terraform declares infra; it builds it."
+      },
+      "python": {
+        "label": "Django model",
+        "snippet": "class Bucket(models.Model):\n    name = models.CharField(max_length=63)",
+        "note": "Declare the model; Django creates the table."
+      },
+      "java": {
+        "label": "JPA entity",
+        "snippet": "@Entity class Bucket { @Id Long id; String name; }",
+        "note": "Describe the entity; Hibernate writes the SQL."
+      },
+      "csharp": {
+        "label": "EF Core model",
+        "snippet": "class Bucket { public int Id {get;set;} public string Name {get;set;} }",
+        "note": "Declare the entity; EF creates the schema."
+      },
+      "docker": {
+        "label": "Compose file",
+        "snippet": "services:\n  web:\n    image: nginx",
+        "note": "The file is the desired state; compose up makes it true."
+      }
+    }
+  },
+  {
+    "code": "TF-02",
+    "idea": "A short loop: prepare, preview, apply, repeat.",
+    "boundary": "A dev-server loop is instant. Terraform talks to a remote API, so each turn takes minutes, not milliseconds.",
+    "anchors": {
+      "typescript": {
+        "label": "npm scripts",
+        "snippet": "npm install  ->  npm run build  ->  deploy",
+        "note": "init is install, plan is the build preview, apply is the deploy."
+      },
+      "python": {
+        "label": "pip + manage.py",
+        "snippet": "pip install -r requirements.txt\npython manage.py migrate",
+        "note": "Prepare dependencies, then converge the database."
+      },
+      "java": {
+        "label": "Maven lifecycle",
+        "snippet": "mvn package  ->  mvn deploy",
+        "note": "The same staged lifecycle you already run."
+      },
+      "csharp": {
+        "label": "dotnet CLI",
+        "snippet": "dotnet restore  ->  dotnet build  ->  dotnet publish",
+        "note": "restore is init; publish is apply."
+      },
+      "docker": {
+        "label": "docker build / up",
+        "snippet": "docker build .  ->  docker compose up",
+        "note": "Build the image, then converge the containers."
+      }
+    }
+  },
+  {
+    "code": "TF-03",
+    "idea": "A declarative config language with blocks, typed values and references.",
+    "boundary": "HCL is not a general-purpose language: no imperative loops or side effects. Expressions assemble a graph, they do not run steps.",
+    "anchors": {
+      "typescript": {
+        "label": "TS objects / TSX",
+        "snippet": "const config = { region: 'eu-west-1', count: 2 }",
+        "note": "Braces and key/value pairs you already read, plus references."
+      },
+      "python": {
+        "label": "dict literals",
+        "snippet": "config = { 'region': 'eu-west-1', 'count': 2 }",
+        "note": "Nested dicts, but values can point at other blocks."
+      },
+      "java": {
+        "label": "Gradle DSL",
+        "snippet": "plugins { id 'java' }\ndependencies { implementation 'x:y:1.0' }",
+        "note": "Gradle's block DSL is the closest cousin."
+      },
+      "csharp": {
+        "label": "csproj XML",
+        "snippet": "<PropertyGroup>\n  <TargetFramework>net8.0</TargetFramework>\n</PropertyGroup>",
+        "note": "Configuration with expressions and references."
+      },
+      "docker": {
+        "label": "YAML",
+        "snippet": "services:\n  web:\n    image: nginx",
+        "note": "YAML-like nesting; HCL adds types and expressions."
+      }
+    }
+  },
+  {
+    "code": "TF-04",
+    "idea": "A plugin that teaches Terraform how to talk to one API, versioned like a dependency.",
+    "boundary": "Providers are versioned binaries, not app libraries. Upgrading one can change real infrastructure.",
+    "anchors": {
+      "typescript": {
+        "label": "npm package",
+        "snippet": "import { S3Client } from '@aws-sdk/client-s3'",
+        "note": "A dependency that speaks one API."
+      },
+      "python": {
+        "label": "boto3 client",
+        "snippet": "import boto3\nclient = boto3.client('s3')",
+        "note": "The library or driver for one service."
+      },
+      "java": {
+        "label": "JDBC driver",
+        "snippet": "DriverManager.getConnection(url)",
+        "note": "A driver that speaks a database's protocol."
+      },
+      "csharp": {
+        "label": "NuGet package",
+        "snippet": "<PackageReference Include='AWSSDK.S3' />",
+        "note": "A versioned package per API."
+      },
+      "docker": {
+        "label": "pinned base image",
+        "snippet": "FROM amazon/aws-cli:2.15.0",
+        "note": "A pinned image that knows how to reach AWS."
+      }
+    }
+  },
+  {
+    "code": "TF-05",
+    "idea": "Fetch providers and modules into a working directory before anything runs.",
+    "boundary": "It downloads code that will later touch production. Pin and lock it like any dependency.",
+    "anchors": {
+      "typescript": {
+        "label": "npm install",
+        "snippet": "npm install",
+        "note": "Fetch dependencies and write a lockfile."
+      },
+      "python": {
+        "label": "pip install",
+        "snippet": "pip install -r requirements.txt",
+        "note": "Same idea, plus .terraform.lock.hcl."
+      },
+      "java": {
+        "label": "Maven resolve",
+        "snippet": "mvn dependency:resolve",
+        "note": "Downloads the plugin and dependency set."
+      },
+      "csharp": {
+        "label": "dotnet restore",
+        "snippet": "dotnet restore",
+        "note": "Restores packages and writes the lock."
+      },
+      "docker": {
+        "label": "docker pull",
+        "snippet": "docker pull nginx:1.27",
+        "note": "Fetch the images before you run them."
+      }
+    }
+  },
+  {
+    "code": "TF-06",
+    "idea": "Declare one managed thing and reference other things by their attributes.",
+    "boundary": "A resource is not an object you call. It is a graph node the engine creates, updates or destroys.",
+    "anchors": {
+      "typescript": {
+        "label": "React component",
+        "snippet": "<Button onClick={save} />",
+        "note": "Declare one thing; compose by reference."
+      },
+      "python": {
+        "label": "Django model + FK",
+        "snippet": "class Post(models.Model):\n    author = models.ForeignKey(User, on_delete=models.CASCADE)",
+        "note": "A model plus references to other models."
+      },
+      "java": {
+        "label": "Spring @Bean",
+        "snippet": "@Bean S3Client s3() { return S3Client.create(); }",
+        "note": "One managed bean, wired by reference."
+      },
+      "csharp": {
+        "label": "DI registration",
+        "snippet": "services.AddSingleton<IBucket, Bucket>();",
+        "note": "Register one managed thing."
+      },
+      "docker": {
+        "label": "Compose service",
+        "snippet": "services:\n  db:\n    image: postgres\n  web:\n    depends_on: [db]",
+        "note": "Declare a service and reference another."
+      }
+    }
+  },
+  {
+    "code": "TF-07",
+    "idea": "The engine's record of what it believes exists, so it can diff instead of recreate.",
+    "boundary": "React's virtual DOM is in-memory and rebuilt each render. Terraform state is a persisted, shared, lockable file that can drift or be lost.",
+    "anchors": {
+      "typescript": {
+        "label": "virtual DOM",
+        "snippet": "// React keeps a Fiber tree of what is rendered",
+        "note": "A model of reality used to compute diffs."
+      },
+      "python": {
+        "label": "migrations ledger",
+        "snippet": "# django_migrations records what is already applied",
+        "note": "A persisted ledger of what has been done."
+      },
+      "java": {
+        "label": "Flyway history",
+        "snippet": "-- flyway_schema_history",
+        "note": "The database's record of applied changes."
+      },
+      "csharp": {
+        "label": "EF migrations table",
+        "snippet": "-- __EFMigrationsHistory",
+        "note": "Same idea: a ledger of applied migrations."
+      },
+      "docker": {
+        "label": "cluster state",
+        "snippet": "kubectl get all",
+        "note": "What the cluster has versus your manifest."
+      }
+    }
+  },
+  {
+    "code": "TF-08",
+    "idea": "Compute the diff between desired config and recorded state, and show it before changing anything.",
+    "boundary": "A plan can be wrong: unknown values, drift and provider quirks. React's diff is exact and local.",
+    "anchors": {
+      "typescript": {
+        "label": "React reconciliation",
+        "snippet": "// diff old tree -> new tree, then patch",
+        "note": "The same 'what changed?' question."
+      },
+      "python": {
+        "label": "dry-run migration",
+        "snippet": "python manage.py makemigrations --dry-run",
+        "note": "Preview before applying."
+      },
+      "java": {
+        "label": "Maven dry run",
+        "snippet": "mvn -Dmaven.dryRun=true deploy",
+        "note": "Preview the change set."
+      },
+      "csharp": {
+        "label": "EF SQL script",
+        "snippet": "dotnet ef migrations script",
+        "note": "See the SQL before it runs."
+      },
+      "docker": {
+        "label": "kubectl diff",
+        "snippet": "kubectl diff -f deployment.yaml",
+        "note": "Preview what apply would change."
+      }
+    }
+  },
+  {
+    "code": "TF-09",
+    "idea": "Converge reality to the declared state by executing the plan.",
+    "boundary": "Apply is destructive and billable. A failed apply can leave real resources half-created.",
+    "anchors": {
+      "typescript": {
+        "label": "commit to the DOM",
+        "snippet": "// reconciliation commits the new tree to the DOM",
+        "note": "Make the diff real."
+      },
+      "python": {
+        "label": "manage.py migrate",
+        "snippet": "python manage.py migrate",
+        "note": "Execute the planned changes."
+      },
+      "java": {
+        "label": "mvn deploy",
+        "snippet": "mvn deploy",
+        "note": "Push the planned artifact into the target."
+      },
+      "csharp": {
+        "label": "dotnet publish",
+        "snippet": "dotnet publish",
+        "note": "Make the build real in the target."
+      },
+      "docker": {
+        "label": "kubectl apply",
+        "snippet": "kubectl apply -f deployment.yaml",
+        "note": "Converge the cluster to the manifest."
+      }
+    }
+  },
+  {
+    "code": "TF-10",
+    "idea": "Remove exactly what this configuration created, in dependency order.",
+    "boundary": "Destroy is irreversible and can delete data. Unmounting a React component is free and reversible.",
+    "anchors": {
+      "typescript": {
+        "label": "unmount",
+        "snippet": "// unmount removes the component and its effects",
+        "note": "Clean up what you created."
+      },
+      "python": {
+        "label": "migrate to zero",
+        "snippet": "python manage.py migrate app zero",
+        "note": "Roll the schema back."
+      },
+      "java": {
+        "label": "mvn clean",
+        "snippet": "mvn clean",
+        "note": "Remove build artifacts."
+      },
+      "csharp": {
+        "label": "dotnet clean",
+        "snippet": "dotnet clean",
+        "note": "Remove what was produced."
+      },
+      "docker": {
+        "label": "compose down",
+        "snippet": "docker compose down -v",
+        "note": "Remove what the file created."
+      }
+    }
+  },
+  {
+    "code": "TF-11",
+    "idea": "Declared, typed inputs with defaults, overridable without editing the config.",
+    "boundary": "Variables are not runtime function arguments. They feed the plan and can change it.",
+    "anchors": {
+      "typescript": {
+        "label": "props",
+        "snippet": "function Button({ label }: { label: string }) {}",
+        "note": "Inputs to a reusable unit."
+      },
+      "python": {
+        "label": "function arguments",
+        "snippet": "def deploy(region='eu-west-1', replicas=2): ...",
+        "note": "Defaults plus overrides at the call site."
+      },
+      "java": {
+        "label": "application.properties",
+        "snippet": "server.port=8080",
+        "note": "Externalized config with defaults."
+      },
+      "csharp": {
+        "label": "IConfiguration",
+        "snippet": "var region = config['Region'] ?? 'eu-west-1';",
+        "note": "Config values injected at runtime."
+      },
+      "docker": {
+        "label": ".env",
+        "snippet": "IMAGE_TAG=1.27",
+        "note": "Values injected without editing the template."
+      }
+    }
+  },
+  {
+    "code": "TF-12",
+    "idea": "Expose values from a config or module for other configs or humans.",
+    "boundary": "Outputs are read after apply. They are not return values available in the middle of a run.",
+    "anchors": {
+      "typescript": {
+        "label": "return / export",
+        "snippet": "export function useUser() { return user }",
+        "note": "A value exposed to the outside."
+      },
+      "python": {
+        "label": "return value",
+        "snippet": "def deploy() -> str:\n    return bucket_name",
+        "note": "What the unit hands back."
+      },
+      "java": {
+        "label": "getter",
+        "snippet": "public String getBucket() { return bucket; }",
+        "note": "Expose internal state."
+      },
+      "csharp": {
+        "label": "property",
+        "snippet": "public string Bucket { get; }",
+        "note": "Expose a value."
+      },
+      "docker": {
+        "label": "published port",
+        "snippet": "docker compose port web 80",
+        "note": "A value the outside can read."
+      }
+    }
+  },
+  {
+    "code": "TF-13",
+    "idea": "Read existing infrastructure without managing it.",
+    "boundary": "Data sources resolve at plan time and can be stale. They are not live reactive queries.",
+    "anchors": {
+      "typescript": {
+        "label": "fetch existing data",
+        "snippet": "const res = await fetch('/api/user')",
+        "note": "Read something you do not own."
+      },
+      "python": {
+        "label": "read-only query",
+        "snippet": "user = User.objects.get(pk=1)",
+        "note": "Look up, do not create."
+      },
+      "java": {
+        "label": "repository read",
+        "snippet": "Optional<User> user = repo.findById(1);",
+        "note": "Read existing state."
+      },
+      "csharp": {
+        "label": "query",
+        "snippet": "var user = db.Users.Find(1);",
+        "note": "Read, do not write."
+      },
+      "docker": {
+        "label": "existing resource",
+        "snippet": "kubectl get configmap app",
+        "note": "Read what already exists."
+      }
+    }
+  },
+  {
+    "code": "TF-14",
+    "idea": "A reusable, versioned unit with explicit inputs, outputs and a lifecycle.",
+    "boundary": "A module is not re-rendered. It is planned and applied, and its interface is explicit and versioned.",
+    "anchors": {
+      "typescript": {
+        "label": "component + props",
+        "snippet": "function Card({ title }: Props) { ... }\nexport default Card",
+        "note": "Props in, UI out."
+      },
+      "python": {
+        "label": "package / app",
+        "snippet": "from billing import deploy",
+        "note": "An importable unit with a public API."
+      },
+      "java": {
+        "label": "Maven module",
+        "snippet": "<artifactId>billing-infra</artifactId>",
+        "note": "A separately versioned unit."
+      },
+      "csharp": {
+        "label": "project reference",
+        "snippet": "<ProjectReference Include='Billing.csproj' />",
+        "note": "A reusable, versioned project."
+      },
+      "docker": {
+        "label": "Helm chart",
+        "snippet": "helm install web ./chart --set replicas=2",
+        "note": "Values in, resources out."
+      }
+    }
+  },
+  {
+    "code": "AW-01",
+    "idea": "Who can do what, and with which credentials.",
+    "boundary": "IAM is its own domain. AWS evaluates permissions, not your code, so this does not transfer cleanly from a language.",
+    "plain": "No clean translation in your stack: identities, roles and policies are an AWS concept you learn directly.",
+    "anchors": {
+      "docker": {
+        "label": "Linux users and groups",
+        "snippet": "# users, groups, sudoers",
+        "note": "Closest thing: identities plus permissions."
+      }
+    }
+  },
+  {
+    "code": "AW-02",
+    "idea": "Where resources live, which affects latency, cost and resilience.",
+    "boundary": "A deployment target is not a language concept. This is geography and operations, not code.",
+    "plain": "No clean translation: regions and availability zones are AWS domain knowledge.",
+    "anchors": {}
+  },
+  {
+    "code": "AW-03",
+    "idea": "How Terraform finds AWS credentials without hard-coding them.",
+    "boundary": "Credential resolution is environment-specific. The pattern is familiar, but the exact chain is not.",
+    "anchors": {
+      "python": {
+        "label": "environment profile",
+        "snippet": "AWS_PROFILE=dev python deploy.py",
+        "note": "Credentials come from the environment, not the file."
+      },
+      "docker": {
+        "label": "env injection",
+        "snippet": "environment:\n  - AWS_PROFILE=dev",
+        "note": "Same: inject secrets at runtime."
+      }
+    }
+  },
+  {
+    "code": "AW-04",
+    "idea": "Grant only the actions a workload actually needs.",
+    "boundary": "Policy documents are JSON, but the evaluation model is AWS-specific.",
+    "anchors": {
+      "typescript": {
+        "label": "JSON config",
+        "snippet": "{ 'Effect': 'Allow', 'Action': ['s3:GetObject'] }",
+        "note": "A JSON document, but AWS evaluates it."
+      }
+    }
+  },
+  {
+    "code": "AW-05",
+    "idea": "The private network that every later resource sits inside.",
+    "boundary": "Networking is a new domain. A container network is the closest mental model, not a language feature.",
+    "anchors": {
+      "docker": {
+        "label": "bridge network",
+        "snippet": "docker network create app-net",
+        "note": "An isolated network your services join."
+      }
+    }
+  },
+  {
+    "code": "AW-06",
+    "idea": "Stateful firewall rules for resources in a network.",
+    "boundary": "Security groups are AWS-specific; the idea of an allow-list is familiar, the implementation is not.",
+    "anchors": {
+      "docker": {
+        "label": "exposed ports",
+        "snippet": "ports:\n  - '80:80'",
+        "note": "Controls what traffic gets in."
+      }
+    }
+  },
+  {
+    "code": "AW-07",
+    "idea": "Declare a bucket, then think about access and versioning.",
+    "boundary": "Object storage is a service, not a language construct. The API is familiar, the semantics are not.",
+    "anchors": {
+      "docker": {
+        "label": "volume",
+        "snippet": "volumes:\n  - data:/var/lib/data",
+        "note": "Persistent storage you attach to a service."
+      }
+    }
+  },
+  {
+    "code": "AW-08",
+    "idea": "Launch compute into a subnet with a security group.",
+    "boundary": "An EC2 instance is a real machine that costs money per hour. A container is the closest analogy.",
+    "anchors": {
+      "docker": {
+        "label": "container",
+        "snippet": "docker run --network app-net nginx",
+        "note": "A compute unit inside a network."
+      }
+    }
+  },
+  {
+    "code": "AW-09",
+    "idea": "Destroy what you created and understand what costs money.",
+    "boundary": "Billing and cleanup are operational habits, not code. The instinct transfers; the controls do not.",
+    "anchors": {
+      "docker": {
+        "label": "prune",
+        "snippet": "docker system prune -a",
+        "note": "The same hygiene: clean up what you created."
+      }
+    }
+  }
+]

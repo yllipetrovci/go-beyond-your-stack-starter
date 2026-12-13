@@ -1,0 +1,37 @@
+[
+  {
+    "id": "typescript",
+    "label": "TypeScript / React",
+    "short": "TS",
+    "tagline": "Components, props and reconciliation",
+    "skills": [9, 26, 7, 33]
+  },
+  {
+    "id": "python",
+    "label": "Python / Django",
+    "short": "Py",
+    "tagline": "Models, migrations and packages",
+    "skills": [75, 57, 58, 430]
+  },
+  {
+    "id": "java",
+    "label": "Java / Spring",
+    "short": "Java",
+    "tagline": "Beans, Maven and JPA",
+    "skills": [56, 80]
+  },
+  {
+    "id": "csharp",
+    "label": "C# / .NET",
+    "short": "C#",
+    "tagline": "EF Core, DI and NuGet",
+    "skills": [91, 104, 156]
+  },
+  {
+    "id": "docker",
+    "label": "Docker / Kubernetes",
+    "short": "K8s",
+    "tagline": "Manifests, apply and desired state",
+    "skills": [13, 88]
+  }
+]

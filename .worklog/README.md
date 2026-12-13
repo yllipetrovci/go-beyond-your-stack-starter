@@ -35,46 +35,89 @@ The first command should list the commits for that decision. The second should s
 
 | | |
 |---|---|
-| Stack you built in | |
-| Interface (API, CLI, UI, other) | |
-| Coding agent(s) and model(s) | |
-| LLM used in the agent feature | |
-| Extensions built, if any | |
+| Stack you built in | Python 3.12 (FastAPI + SQLite) with a Vue 3 + Vite + TypeScript UI |
+| Interface (API, CLI, UI, other) | Local web UI + REST API |
+| Coding agent(s) and model(s) | OpenCode agent (see agent files in the repo) |
+| LLM used in the agent feature | OpenAI-compatible endpoint via `LLM_BASE_URL` / `LLM_MODEL`; curated fallback when unavailable |
+| Extensions built, if any | Per-stack bridge bank, measurable 0–5 maturity, dots-and-line journey, agent-written checks with degraded mode |
 
 ## Decisions
 
-Copy the block below once per decision.
+D1–D13 are recorded in `PLAN.md` (§15, §18). The decisions that shaped the final
+bridge/maturity redesign follow.
 
-### D1. Title of the decision
+### D14. Organize the curriculum by paradigms, not languages
 
-- **When:** day 1, 2, 3, 4 or 5
-- **Area:** for example architecture, data, testing, tooling, interface, agent setup
-- **Context:** what problem or question you faced
-- **Options considered:** the alternatives you weighed, at least two
-- **Choice:** what you went with
-- **Why:** the reasons, including trade-offs you accepted
-- **Agent's role:** what you asked your coding agent to do here, and where you steered, corrected or overruled it
-- **Commits:** short hashes of the commits tagged `Decision: D1`, filled in as you go
-- **Looking back:** would you decide the same way? What would you change with more time?
+- **When:** day 2
+- **Area:** product / data
+- **Context:** the first version assumed a React background. The learner may come
+  from Python, Java, C#, or Docker/Kubernetes instead.
+- **Options considered:** duplicate the concept graph per language; keep one graph
+  and attach per-stack anchors; generate analogies only with the LLM.
+- **Choice:** one concept graph, one bridge card per concept, with an anchor for
+  each of five backgrounds. Curated first, agent-personalized second.
+- **Why:** content stays maintainable and the same concept can be taught five ways.
+  Trade-off: manual anchor writing for 23 concepts.
+- **Agent's role:** drafted the anchors and validation; I cut forced metaphors for
+  AWS concepts and added an honest `plain` explanation instead.
+- **Commits:** pending — tag with `Decision: D14`
+- **Looking back:** same choice. A per-language graph would have drifted apart.
 
----
+### D15. Make maturity the primary measure
 
-### Example
+- **When:** day 2
+- **Area:** algorithm / interface
+- **Context:** skip/brush-up/learn is a verdict, not progress. The demo needed a
+  number that visibly moves.
+- **Options considered:** percent of concepts done; minutes remaining only; a 0–5
+  maturity per concept with effort-weighted aggregates.
+- **Choice:** start = `round(transfer × target)`, Terraform targets 4, AWS targets
+  3, progress = `(current − start) / (target − start)`. Verdicts derive from the gap.
+- **Why:** deterministic, testable, and it makes the journey line and the headline
+  agree. Trade-off: one more concept to explain in the UI.
+- **Agent's role:** implemented scoring and clamping; I set the target split so AWS
+  is "understand", not "build alone".
+- **Commits:** pending — tag with `Decision: D15`
+- **Looking back:** same. The number is what makes the demo land.
 
-*Delete this example before you submit.*
+### D16. Use a single line of dots, not a DAG
 
-### D1. Use one shared formatter config instead of editor defaults
+- **When:** day 2
+- **Area:** interface
+- **Context:** prerequisites form a graph, but a branching canvas is hard to read in
+  a three-minute demo.
+- **Options considered:** interactive DAG; tabs of columns; one linear line where
+  prerequisites gate dots.
+- **Choice:** one linear journey line. Locked dots stay visible but dimmed; the
+  connector becomes solid as steps are climbed.
+- **Why:** "the exact path" is the promise; a line shows it in one glance. The DAG
+  remains in the data, so a graph view can come later.
+- **Agent's role:** built the component and states; I rejected a branching layout
+  for the demo.
+- **Commits:** pending — tag with `Decision: D16`
+- **Looking back:** same. If there were more time, an optional graph view.
 
-- **When:** day 1
-- **Area:** tooling
-- **Context:** files written by the agent and by me were formatted differently, which made diffs noisy.
-- **Options considered:** rely on editor defaults; add a formatter with a config file in the repo.
-- **Choice:** a formatter with a config file, run before every commit.
-- **Why:** clean diffs make the agent's changes easier to review. Trade-off: one extra setup step.
-- **Agent's role:** I asked the agent to add the config and reformat the repo, then checked that only whitespace changed.
-- **Commits:** `a1b2c3d`, `e4f5a6b`
-- **Looking back:** same choice. I'd set it up before the first commit next time.
+### D17. The agent enriches; curated content stays authoritative
+
+- **When:** day 2
+- **Area:** agent setup
+- **Context:** judging includes LLM failure, and an expired key must not break the
+  lesson.
+- **Options considered:** LLM-first with no fallback; curated-only; curated rules
+  plus agent enrichment and a deterministic fallback.
+- **Choice:** curated bridges and deterministic quizzes are built first. The agent
+  may reword, personalize, and write a check, but never changes maturity or
+  verdicts. Any failure returns `mode="fallback"` with HTTP 200.
+- **Why:** reproducible scoring and a demo that survives a dead provider. Trade-off:
+  the agent's role is narrower than a fully generative tutor.
+- **Agent's role:** implemented the adapter, JSON parsing and the fallback; I chose
+  the visible "agent offline" state over hiding the failure.
+- **Commits:** pending — tag with `Decision: D17`
+- **Looking back:** same. Failure is part of the demo, not an embarrassment.
 
 ## Anything else
 
-Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+Known limits: the journey line is linear; there is no remote Terraform backend or
+real AWS apply in the demo; the agent needs an OpenAI-compatible endpoint. Next
+steps would be an optional graph view, session time-boxing, and a safe `plan`
+sandbox.

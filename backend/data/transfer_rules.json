@@ -1,0 +1,858 @@
+[
+  {
+    "source_skill_ids": [
+      152
+    ],
+    "concept_code": "TF-01",
+    "strength": "high",
+    "analogy": "You already declare infrastructure as code; Terraform is the same idea with its own syntax."
+  },
+  {
+    "source_skill_ids": [
+      177
+    ],
+    "concept_code": "TF-01",
+    "strength": "medium",
+    "analogy": "Infrastructure as Code is a core DevOps practice you already follow."
+  },
+  {
+    "source_skill_ids": [
+      1183
+    ],
+    "concept_code": "TF-01",
+    "strength": "low",
+    "analogy": "CI pipelines already treat configuration as code."
+  },
+  {
+    "source_skill_ids": [
+      13
+    ],
+    "concept_code": "TF-01",
+    "strength": "low",
+    "analogy": "A Dockerfile is declarative configuration for one container."
+  },
+  {
+    "source_skill_ids": [
+      97
+    ],
+    "concept_code": "TF-02",
+    "strength": "medium",
+    "analogy": "Terraform commands run in a shell; the init, plan and apply rhythm will feel familiar."
+  },
+  {
+    "source_skill_ids": [
+      13
+    ],
+    "concept_code": "TF-02",
+    "strength": "medium",
+    "analogy": "docker build and docker run are a CLI workflow like terraform init, plan and apply."
+  },
+  {
+    "source_skill_ids": [
+      233
+    ],
+    "concept_code": "TF-02",
+    "strength": "low",
+    "analogy": "Both are command-line tools with a small daily command set."
+  },
+  {
+    "source_skill_ids": [
+      256
+    ],
+    "concept_code": "TF-03",
+    "strength": "medium",
+    "analogy": "HCL is declarative configuration with expressions, close to the JSON and YAML you already read."
+  },
+  {
+    "source_skill_ids": [
+      26
+    ],
+    "concept_code": "TF-03",
+    "strength": "medium",
+    "analogy": "HCL expressions will feel like a small typed configuration language."
+  },
+  {
+    "source_skill_ids": [
+      7
+    ],
+    "concept_code": "TF-03",
+    "strength": "medium",
+    "analogy": "If you can read JavaScript objects, HCL blocks will look familiar."
+  },
+  {
+    "source_skill_ids": [
+      75
+    ],
+    "concept_code": "TF-03",
+    "strength": "low",
+    "analogy": "Configuration files with expressions are a familiar idea."
+  },
+  {
+    "source_skill_ids": [
+      233
+    ],
+    "concept_code": "TF-03",
+    "strength": "low",
+    "analogy": "Readable text configuration you review and version."
+  },
+  {
+    "source_skill_ids": [
+      17
+    ],
+    "concept_code": "TF-04",
+    "strength": "medium",
+    "analogy": "The AWS provider is the bridge between Terraform and the account you already use."
+  },
+  {
+    "source_skill_ids": [
+      13
+    ],
+    "concept_code": "TF-04",
+    "strength": "low",
+    "analogy": "Providers are integrations Terraform installs, similar to pulling a Docker image."
+  },
+  {
+    "source_skill_ids": [
+      13
+    ],
+    "concept_code": "TF-05",
+    "strength": "high",
+    "analogy": "docker pull is like terraform init: fetch what you need before running."
+  },
+  {
+    "source_skill_ids": [
+      97
+    ],
+    "concept_code": "TF-05",
+    "strength": "low",
+    "analogy": "A one-time setup command per project."
+  },
+  {
+    "source_skill_ids": [
+      152
+    ],
+    "concept_code": "TF-06",
+    "strength": "high",
+    "analogy": "You have declared resources before; the block shape is the only new part."
+  },
+  {
+    "source_skill_ids": [
+      13
+    ],
+    "concept_code": "TF-06",
+    "strength": "high",
+    "analogy": "A Compose service is like a resource block: declare one managed thing."
+  },
+  {
+    "source_skill_ids": [
+      88
+    ],
+    "concept_code": "TF-06",
+    "strength": "high",
+    "analogy": "A Kubernetes manifest is like a resource block."
+  },
+  {
+    "source_skill_ids": [
+      17
+    ],
+    "concept_code": "TF-06",
+    "strength": "medium",
+    "analogy": "Each resource maps to an AWS object you have clicked in the console."
+  },
+  {
+    "source_skill_ids": [
+      13
+    ],
+    "concept_code": "TF-07",
+    "strength": "medium",
+    "analogy": "docker inspect is like terraform state: a record of what exists."
+  },
+  {
+    "source_skill_ids": [
+      88
+    ],
+    "concept_code": "TF-07",
+    "strength": "medium",
+    "analogy": "The cluster's live objects are the state Terraform keeps."
+  },
+  {
+    "source_skill_ids": [
+      152
+    ],
+    "concept_code": "TF-07",
+    "strength": "high",
+    "analogy": "You already know why state matters."
+  },
+  {
+    "source_skill_ids": [
+      88
+    ],
+    "concept_code": "TF-08",
+    "strength": "high",
+    "analogy": "kubectl diff is like terraform plan: preview before changing."
+  },
+  {
+    "source_skill_ids": [
+      152
+    ],
+    "concept_code": "TF-08",
+    "strength": "high",
+    "analogy": "You already read plans."
+  },
+  {
+    "source_skill_ids": [
+      233
+    ],
+    "concept_code": "TF-08",
+    "strength": "low",
+    "analogy": "A diff before you commit."
+  },
+  {
+    "source_skill_ids": [
+      88
+    ],
+    "concept_code": "TF-09",
+    "strength": "high",
+    "analogy": "kubectl apply is like terraform apply: converge to the declared state."
+  },
+  {
+    "source_skill_ids": [
+      13
+    ],
+    "concept_code": "TF-09",
+    "strength": "medium",
+    "analogy": "docker compose up converges services to the file."
+  },
+  {
+    "source_skill_ids": [
+      152
+    ],
+    "concept_code": "TF-09",
+    "strength": "high",
+    "analogy": "You already apply infrastructure changes."
+  },
+  {
+    "source_skill_ids": [
+      88
+    ],
+    "concept_code": "TF-10",
+    "strength": "medium",
+    "analogy": "kubectl delete is like terraform destroy."
+  },
+  {
+    "source_skill_ids": [
+      13
+    ],
+    "concept_code": "TF-10",
+    "strength": "medium",
+    "analogy": "docker compose down removes what the file created."
+  },
+  {
+    "source_skill_ids": [
+      152
+    ],
+    "concept_code": "TF-10",
+    "strength": "high",
+    "analogy": "You already destroy infrastructure."
+  },
+  {
+    "source_skill_ids": [
+      26
+    ],
+    "concept_code": "TF-11",
+    "strength": "high",
+    "analogy": "Typed inputs with defaults are like typed function parameters."
+  },
+  {
+    "source_skill_ids": [
+      7
+    ],
+    "concept_code": "TF-11",
+    "strength": "medium",
+    "analogy": "Function parameters are like variables; tfvars are the call site."
+  },
+  {
+    "source_skill_ids": [
+      75
+    ],
+    "concept_code": "TF-11",
+    "strength": "medium",
+    "analogy": "Keyword arguments and defaults map well to variables."
+  },
+  {
+    "source_skill_ids": [
+      56
+    ],
+    "concept_code": "TF-11",
+    "strength": "medium",
+    "analogy": "Method parameters and configuration objects map to variables."
+  },
+  {
+    "source_skill_ids": [
+      91
+    ],
+    "concept_code": "TF-11",
+    "strength": "medium",
+    "analogy": "Constructor parameters map to variables."
+  },
+  {
+    "source_skill_ids": [
+      1
+    ],
+    "concept_code": "TF-11",
+    "strength": "medium",
+    "analogy": "Function arguments map to variables."
+  },
+  {
+    "source_skill_ids": [
+      7
+    ],
+    "concept_code": "TF-12",
+    "strength": "medium",
+    "analogy": "Return values are like outputs."
+  },
+  {
+    "source_skill_ids": [
+      26
+    ],
+    "concept_code": "TF-12",
+    "strength": "medium",
+    "analogy": "Typed return values are like outputs."
+  },
+  {
+    "source_skill_ids": [
+      75
+    ],
+    "concept_code": "TF-12",
+    "strength": "medium",
+    "analogy": "Return values are like outputs."
+  },
+  {
+    "source_skill_ids": [
+      52
+    ],
+    "concept_code": "TF-12",
+    "strength": "medium",
+    "analogy": "Multiple return values map to outputs."
+  },
+  {
+    "source_skill_ids": [
+      56
+    ],
+    "concept_code": "TF-12",
+    "strength": "medium",
+    "analogy": "Getters are like outputs."
+  },
+  {
+    "source_skill_ids": [
+      91
+    ],
+    "concept_code": "TF-12",
+    "strength": "medium",
+    "analogy": "Properties are like outputs."
+  },
+  {
+    "source_skill_ids": [
+      377
+    ],
+    "concept_code": "TF-13",
+    "strength": "medium",
+    "analogy": "A read-only API call is like a data source."
+  },
+  {
+    "source_skill_ids": [
+      70
+    ],
+    "concept_code": "TF-13",
+    "strength": "medium",
+    "analogy": "A read-only query is like a data source."
+  },
+  {
+    "source_skill_ids": [
+      74
+    ],
+    "concept_code": "TF-13",
+    "strength": "low",
+    "analogy": "You already inspect existing resources through APIs."
+  },
+  {
+    "source_skill_ids": [
+      17
+    ],
+    "concept_code": "TF-13",
+    "strength": "low",
+    "analogy": "Looking up an existing resource instead of creating one."
+  },
+  {
+    "source_skill_ids": [
+      7
+    ],
+    "concept_code": "TF-14",
+    "strength": "medium",
+    "analogy": "A module is like a function: inputs, locals and outputs."
+  },
+  {
+    "source_skill_ids": [
+      26
+    ],
+    "concept_code": "TF-14",
+    "strength": "medium",
+    "analogy": "A module is a typed, reusable unit."
+  },
+  {
+    "source_skill_ids": [
+      75
+    ],
+    "concept_code": "TF-14",
+    "strength": "medium",
+    "analogy": "A module is like a small package with a public interface."
+  },
+  {
+    "source_skill_ids": [
+      52
+    ],
+    "concept_code": "TF-14",
+    "strength": "medium",
+    "analogy": "A module is like a package with exported values."
+  },
+  {
+    "source_skill_ids": [
+      13
+    ],
+    "concept_code": "TF-14",
+    "strength": "low",
+    "analogy": "A reusable Compose file is a small module."
+  },
+  {
+    "source_skill_ids": [
+      17
+    ],
+    "concept_code": "AW-01",
+    "strength": "high",
+    "analogy": "You have used the console; IAM is the same users, roles and policies model."
+  },
+  {
+    "source_skill_ids": [
+      204
+    ],
+    "concept_code": "AW-01",
+    "strength": "low",
+    "analogy": "Users and permissions are a familiar concept."
+  },
+  {
+    "source_skill_ids": [
+      17
+    ],
+    "concept_code": "AW-02",
+    "strength": "high",
+    "analogy": "You already pick a region in the console."
+  },
+  {
+    "source_skill_ids": [
+      17
+    ],
+    "concept_code": "AW-03",
+    "strength": "high",
+    "analogy": "Same credentials as the AWS CLI or console, configured differently."
+  },
+  {
+    "source_skill_ids": [
+      97
+    ],
+    "concept_code": "AW-03",
+    "strength": "low",
+    "analogy": "Environment variables and profiles are familiar."
+  },
+  {
+    "source_skill_ids": [
+      17
+    ],
+    "concept_code": "AW-04",
+    "strength": "medium",
+    "analogy": "Policies are JSON documents you may have seen in the console."
+  },
+  {
+    "source_skill_ids": [
+      256
+    ],
+    "concept_code": "AW-04",
+    "strength": "low",
+    "analogy": "IAM policies are JSON."
+  },
+  {
+    "source_skill_ids": [
+      17
+    ],
+    "concept_code": "AW-05",
+    "strength": "medium",
+    "analogy": "The console VPC wizard is what these resources encode."
+  },
+  {
+    "source_skill_ids": [
+      204
+    ],
+    "concept_code": "AW-05",
+    "strength": "low",
+    "analogy": "CIDR ranges and interfaces are familiar from networking."
+  },
+  {
+    "source_skill_ids": [
+      17
+    ],
+    "concept_code": "AW-06",
+    "strength": "medium",
+    "analogy": "Security groups are the console firewall rules."
+  },
+  {
+    "source_skill_ids": [
+      204
+    ],
+    "concept_code": "AW-06",
+    "strength": "low",
+    "analogy": "iptables or ufw rules are the same idea."
+  },
+  {
+    "source_skill_ids": [
+      96
+    ],
+    "concept_code": "AW-07",
+    "strength": "high",
+    "analogy": "You already use S3; the resource block just declares the bucket."
+  },
+  {
+    "source_skill_ids": [
+      17
+    ],
+    "concept_code": "AW-07",
+    "strength": "medium",
+    "analogy": "You have created buckets in the console."
+  },
+  {
+    "source_skill_ids": [
+      17
+    ],
+    "concept_code": "AW-08",
+    "strength": "high",
+    "analogy": "You have launched an instance in the console."
+  },
+  {
+    "source_skill_ids": [
+      13
+    ],
+    "concept_code": "AW-08",
+    "strength": "medium",
+    "analogy": "A container and an EC2 instance are both compute units."
+  },
+  {
+    "source_skill_ids": [
+      17
+    ],
+    "concept_code": "AW-09",
+    "strength": "medium",
+    "analogy": "Billing and cleanup are console habits you already have."
+  },
+  {
+    "source_skill_ids": [
+      13
+    ],
+    "concept_code": "AW-09",
+    "strength": "low",
+    "analogy": "docker compose down or prune is the same hygiene."
+  },
+  {
+    "source_skill_ids": [
+      9
+    ],
+    "concept_code": "TF-01",
+    "strength": "high",
+    "analogy": "A React app is declarative UI; Terraform is declarative infrastructure. Same idea, new target."
+  },
+  {
+    "source_skill_ids": [
+      9
+    ],
+    "concept_code": "TF-06",
+    "strength": "high",
+    "analogy": "A component declares one piece of UI; a resource declares one managed thing."
+  },
+  {
+    "source_skill_ids": [
+      9
+    ],
+    "concept_code": "TF-07",
+    "strength": "medium",
+    "analogy": "React's Fiber tree tracks what is on screen; Terraform's state tracks what exists."
+  },
+  {
+    "source_skill_ids": [
+      9
+    ],
+    "concept_code": "TF-08",
+    "strength": "high",
+    "analogy": "Reconciliation diffs the tree; terraform plan diffs the infrastructure."
+  },
+  {
+    "source_skill_ids": [
+      9
+    ],
+    "concept_code": "TF-09",
+    "strength": "high",
+    "analogy": "Committing a render is like apply: make the diff real."
+  },
+  {
+    "source_skill_ids": [
+      9
+    ],
+    "concept_code": "TF-11",
+    "strength": "high",
+    "analogy": "Props are inputs; Terraform variables are props with types and defaults."
+  },
+  {
+    "source_skill_ids": [
+      9
+    ],
+    "concept_code": "TF-12",
+    "strength": "medium",
+    "analogy": "Exported values are outputs."
+  },
+  {
+    "source_skill_ids": [
+      9
+    ],
+    "concept_code": "TF-14",
+    "strength": "high",
+    "analogy": "A component with props and exports is a module with inputs and outputs."
+  },
+  {
+    "source_skill_ids": [
+      26
+    ],
+    "concept_code": "TF-01",
+    "strength": "medium",
+    "analogy": "Types describe the shape up front; Terraform declares the target state up front."
+  },
+  {
+    "source_skill_ids": [
+      26
+    ],
+    "concept_code": "TF-06",
+    "strength": "medium",
+    "analogy": "A typed component maps to a typed resource block."
+  },
+  {
+    "source_skill_ids": [
+      26
+    ],
+    "concept_code": "TF-08",
+    "strength": "medium",
+    "analogy": "A compiler diff and a plan both show what would change before it happens."
+  },
+  {
+    "source_skill_ids": [
+      7
+    ],
+    "concept_code": "TF-01",
+    "strength": "medium",
+    "analogy": "Declarative code that produces a result is the same instinct Terraform uses."
+  },
+  {
+    "source_skill_ids": [
+      7
+    ],
+    "concept_code": "TF-08",
+    "strength": "medium",
+    "analogy": "A diff before you commit is the same idea as terraform plan."
+  },
+  {
+    "source_skill_ids": [
+      7
+    ],
+    "concept_code": "TF-09",
+    "strength": "medium",
+    "analogy": "Applying a change is the commit step you already know."
+  },
+  {
+    "source_skill_ids": [
+      57
+    ],
+    "concept_code": "TF-01",
+    "strength": "high",
+    "analogy": "Django models are declarative; you describe the table and Django creates it."
+  },
+  {
+    "source_skill_ids": [
+      57
+    ],
+    "concept_code": "TF-06",
+    "strength": "high",
+    "analogy": "A model with foreign keys is a resource with references."
+  },
+  {
+    "source_skill_ids": [
+      57
+    ],
+    "concept_code": "TF-07",
+    "strength": "high",
+    "analogy": "The django_migrations table is a ledger of what exists; Terraform state is the same idea."
+  },
+  {
+    "source_skill_ids": [
+      57
+    ],
+    "concept_code": "TF-08",
+    "strength": "high",
+    "analogy": "makemigrations --dry-run previews changes like terraform plan."
+  },
+  {
+    "source_skill_ids": [
+      57
+    ],
+    "concept_code": "TF-09",
+    "strength": "high",
+    "analogy": "manage.py migrate executes the plan, like terraform apply."
+  },
+  {
+    "source_skill_ids": [
+      57
+    ],
+    "concept_code": "TF-14",
+    "strength": "high",
+    "analogy": "A reusable Django app is a module: settings in, public API out."
+  },
+  {
+    "source_skill_ids": [
+      75
+    ],
+    "concept_code": "TF-01",
+    "strength": "medium",
+    "analogy": "Declaring models and config as code is the same declarative habit."
+  },
+  {
+    "source_skill_ids": [
+      75
+    ],
+    "concept_code": "TF-06",
+    "strength": "medium",
+    "analogy": "A class that describes a stored thing maps to a resource block."
+  },
+  {
+    "source_skill_ids": [
+      75
+    ],
+    "concept_code": "TF-07",
+    "strength": "medium",
+    "analogy": "Migration history is the same kind of ledger as Terraform state."
+  },
+  {
+    "source_skill_ids": [
+      75
+    ],
+    "concept_code": "TF-14",
+    "strength": "high",
+    "analogy": "A Python package with a public API is a module."
+  },
+  {
+    "source_skill_ids": [
+      80
+    ],
+    "concept_code": "TF-01",
+    "strength": "high",
+    "analogy": "Spring's declarative beans and config are the same 'describe it, container builds it' idea."
+  },
+  {
+    "source_skill_ids": [
+      80
+    ],
+    "concept_code": "TF-06",
+    "strength": "high",
+    "analogy": "An @Entity or @Bean is one managed thing the container wires."
+  },
+  {
+    "source_skill_ids": [
+      80
+    ],
+    "concept_code": "TF-07",
+    "strength": "medium",
+    "analogy": "Flyway history is a ledger of what exists, like Terraform state."
+  },
+  {
+    "source_skill_ids": [
+      80
+    ],
+    "concept_code": "TF-14",
+    "strength": "high",
+    "analogy": "A Maven module with a public API is a Terraform module."
+  },
+  {
+    "source_skill_ids": [
+      56
+    ],
+    "concept_code": "TF-01",
+    "strength": "medium",
+    "analogy": "Annotations and configuration describe the target; the framework builds it."
+  },
+  {
+    "source_skill_ids": [
+      56
+    ],
+    "concept_code": "TF-06",
+    "strength": "medium",
+    "analogy": "A managed bean maps to a managed resource."
+  },
+  {
+    "source_skill_ids": [
+      56
+    ],
+    "concept_code": "TF-14",
+    "strength": "high",
+    "analogy": "A versioned Maven module maps to a Terraform module."
+  },
+  {
+    "source_skill_ids": [
+      91
+    ],
+    "concept_code": "TF-01",
+    "strength": "medium",
+    "analogy": "EF models describe the schema; Terraform describes infrastructure."
+  },
+  {
+    "source_skill_ids": [
+      91
+    ],
+    "concept_code": "TF-06",
+    "strength": "medium",
+    "analogy": "A DbSet entity is one managed thing, like a resource."
+  },
+  {
+    "source_skill_ids": [
+      91
+    ],
+    "concept_code": "TF-14",
+    "strength": "high",
+    "analogy": "A referenced project or NuGet package is a module."
+  },
+  {
+    "source_skill_ids": [
+      104
+    ],
+    "concept_code": "TF-01",
+    "strength": "medium",
+    "analogy": "Configuration as code is a familiar .NET habit."
+  },
+  {
+    "source_skill_ids": [
+      104
+    ],
+    "concept_code": "TF-06",
+    "strength": "medium",
+    "analogy": "A registered service maps to a managed resource."
+  },
+  {
+    "source_skill_ids": [
+      104
+    ],
+    "concept_code": "TF-14",
+    "strength": "medium",
+    "analogy": "A reusable project is a module."
+  }
+]

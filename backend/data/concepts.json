@@ -1,0 +1,263 @@
+[
+  {
+    "code": "TF-01",
+    "title": "Infrastructure as Code",
+    "domain": "terraform",
+    "effort_minutes": 20,
+    "summary": "Declarative desired state instead of imperative click-ops or scripts.",
+    "prerequisites": [],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-02",
+    "title": "Terraform CLI workflow",
+    "domain": "terraform",
+    "effort_minutes": 15,
+    "summary": "How init, plan, apply and destroy fit together.",
+    "prerequisites": [
+      "TF-01"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-03",
+    "title": "HCL syntax and file layout",
+    "domain": "terraform",
+    "effort_minutes": 30,
+    "summary": "Blocks, arguments, expressions and the main/variables/outputs split.",
+    "prerequisites": [
+      "TF-01"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-04",
+    "title": "Providers and version pinning",
+    "domain": "terraform",
+    "effort_minutes": 20,
+    "summary": "How Terraform talks to AWS and why versions are pinned.",
+    "prerequisites": [
+      "TF-03"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-05",
+    "title": "terraform init",
+    "domain": "terraform",
+    "effort_minutes": 20,
+    "summary": "Fetch providers and modules, then prepare the working directory.",
+    "prerequisites": [
+      "TF-02",
+      "TF-04"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-06",
+    "title": "Resources and references",
+    "domain": "terraform",
+    "effort_minutes": 30,
+    "summary": "Declare managed objects and reference their attributes.",
+    "prerequisites": [
+      "TF-03",
+      "TF-04"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-07",
+    "title": "State and local state",
+    "domain": "terraform",
+    "effort_minutes": 25,
+    "summary": "Terraform's record of what it believes exists, and why it matters.",
+    "prerequisites": [
+      "TF-05",
+      "TF-06"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-08",
+    "title": "terraform plan",
+    "domain": "terraform",
+    "effort_minutes": 30,
+    "summary": "Read the diff between desired and recorded state before changing anything.",
+    "prerequisites": [
+      "TF-06",
+      "TF-07"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-09",
+    "title": "terraform apply",
+    "domain": "terraform",
+    "effort_minutes": 25,
+    "summary": "Converge real infrastructure to the declared configuration.",
+    "prerequisites": [
+      "TF-08"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-10",
+    "title": "terraform destroy",
+    "domain": "terraform",
+    "effort_minutes": 15,
+    "summary": "Remove everything the configuration created, safely.",
+    "prerequisites": [
+      "TF-09"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-11",
+    "title": "Variables and tfvars",
+    "domain": "terraform",
+    "effort_minutes": 25,
+    "summary": "Typed inputs, defaults and precedence.",
+    "prerequisites": [
+      "TF-03"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-12",
+    "title": "Outputs",
+    "domain": "terraform",
+    "effort_minutes": 15,
+    "summary": "Expose values that other modules or humans need.",
+    "prerequisites": [
+      "TF-06",
+      "TF-11"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-13",
+    "title": "Data sources",
+    "domain": "terraform",
+    "effort_minutes": 20,
+    "summary": "Read existing infrastructure without managing it.",
+    "prerequisites": [
+      "TF-04",
+      "TF-06"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "TF-14",
+    "title": "Modules",
+    "domain": "terraform",
+    "effort_minutes": 35,
+    "summary": "Package resources behind inputs and outputs for reuse.",
+    "prerequisites": [
+      "TF-06",
+      "TF-11",
+      "TF-12"
+    ],
+    "target_maturity": 4
+  },
+  {
+    "code": "AW-01",
+    "title": "AWS account and IAM basics",
+    "domain": "aws",
+    "effort_minutes": 25,
+    "summary": "Accounts, users, roles and why long-lived keys are risky.",
+    "prerequisites": [],
+    "target_maturity": 3
+  },
+  {
+    "code": "AW-02",
+    "title": "Regions and availability zones",
+    "domain": "aws",
+    "effort_minutes": 10,
+    "summary": "Where resources live and how that affects latency and resilience.",
+    "prerequisites": [
+      "AW-01"
+    ],
+    "target_maturity": 3
+  },
+  {
+    "code": "AW-03",
+    "title": "AWS provider authentication",
+    "domain": "aws",
+    "effort_minutes": 20,
+    "summary": "How Terraform finds credentials without hard-coding them.",
+    "prerequisites": [
+      "TF-04",
+      "AW-01"
+    ],
+    "target_maturity": 3
+  },
+  {
+    "code": "AW-04",
+    "title": "IAM policies and least privilege",
+    "domain": "aws",
+    "effort_minutes": 25,
+    "summary": "Grant only the actions a workload needs.",
+    "prerequisites": [
+      "AW-01"
+    ],
+    "target_maturity": 3
+  },
+  {
+    "code": "AW-05",
+    "title": "VPC and subnets",
+    "domain": "aws",
+    "effort_minutes": 35,
+    "summary": "The network foundation every later resource sits in.",
+    "prerequisites": [
+      "AW-02"
+    ],
+    "target_maturity": 3
+  },
+  {
+    "code": "AW-06",
+    "title": "Security groups",
+    "domain": "aws",
+    "effort_minutes": 20,
+    "summary": "Stateful firewall rules for resources in a VPC.",
+    "prerequisites": [
+      "AW-05"
+    ],
+    "target_maturity": 3
+  },
+  {
+    "code": "AW-07",
+    "title": "S3 bucket basics",
+    "domain": "aws",
+    "effort_minutes": 20,
+    "summary": "Declare a bucket, then think about access and versioning.",
+    "prerequisites": [
+      "AW-01",
+      "AW-02"
+    ],
+    "target_maturity": 3
+  },
+  {
+    "code": "AW-08",
+    "title": "EC2 instance",
+    "domain": "aws",
+    "effort_minutes": 30,
+    "summary": "Launch compute into a subnet with a security group.",
+    "prerequisites": [
+      "AW-05",
+      "AW-06"
+    ],
+    "target_maturity": 3
+  },
+  {
+    "code": "AW-09",
+    "title": "Cleanup and cost awareness",
+    "domain": "aws",
+    "effort_minutes": 10,
+    "summary": "Destroy what you created and understand what costs money.",
+    "prerequisites": [
+      "TF-10",
+      "AW-08"
+    ],
+    "target_maturity": 3
+  }
+]
