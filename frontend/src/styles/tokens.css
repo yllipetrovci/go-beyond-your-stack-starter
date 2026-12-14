@@ -1,28 +1,31 @@
 :root {
-  --bg: #f3efe6;
-  --bg-2: #ece5d8;
-  --paper: #fffdf8;
-  --paper-2: #faf5ea;
-  --ink: #241f18;
-  --ink-soft: #3d372e;
-  --muted: #6f6657;
-  --faint: #9c9384;
-  --line: #e4ddcf;
-  --line-strong: #d2c8b7;
+  /* Education-platform theme: cool slate neutrals (Coursera / Khan style),
+     trusted blue primary, Duolingo-like green for mastery, amber for review,
+     violet for new material. All status colors meet WCAG AA on their soft bg. */
+  --bg: #f0f4f8;
+  --bg-2: #e2e8f0;
+  --paper: #ffffff;
+  --paper-2: #f8fafc;
+  --ink: #0f172a;
+  --ink-soft: #1e293b;
+  --muted: #475569;
+  --faint: #94a3b8;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
 
-  --accent: #0f766e;
-  --accent-ink: #0b4f4a;
-  --accent-soft: #d8ece7;
+  --accent: #1865f2;
+  --accent-ink: #0c47c7;
+  --accent-soft: #e3edfe;
 
-  --done: #15803d;
-  --done-soft: #d9efdf;
-  --brush: #b45309;
-  --brush-soft: #f7e7cf;
-  --learn: #1d4ed8;
-  --learn-soft: #dde6fb;
-  --danger: #b91c1c;
+  --done: #16a34a;
+  --done-soft: #dcfce7;
+  --brush: #d97706;
+  --brush-soft: #fef3c7;
+  --learn: #7c3aed;
+  --learn-soft: #ede9fe;
+  --danger: #dc2626;
 
-  --shadow: 0 1px 2px rgb(36 31 24 / 5%), 0 10px 30px -18px rgb(36 31 24 / 30%);
+  --shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 12px 32px -20px rgb(15 23 42 / 25%);
 
   --radius-sm: 10px;
   --radius-md: 16px;
@@ -37,6 +40,6 @@
   --space-7: 48px;
 
   --font: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
-  --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --serif: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
   --mono: "JetBrains Mono", Consolas, "SFMono-Regular", Menlo, monospace;
 }

@@ -221,7 +221,7 @@ function isSelected(id: number): boolean {
 
 .add:disabled {
   color: var(--done);
-  border-color: #b9dfc4;
+  border-color: #BBF7D0;
   background: var(--done-soft);
   cursor: default;
 }
@@ -272,10 +272,10 @@ function isSelected(id: number): boolean {
 
 .error {
   padding: 12px;
-  border: 1px solid #e7b6b2;
+  border: 1px solid #FECACA;
   border-radius: var(--radius-sm);
-  background: #fbe4e2;
-  color: #7f1d1d;
+  background: #FEF2F2;
+  color: #991B1B;
   font-size: 12px;
 }
 

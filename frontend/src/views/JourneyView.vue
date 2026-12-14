@@ -1,73 +1,98 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import BridgePanel from '../components/BridgePanel.vue'
-import JourneyLine from '../components/JourneyLine.vue'
-import MaturityRing from '../components/MaturityRing.vue'
-import { advanceConcept, ApiError, getAnalysis } from '../api/client'
+import AgentChat from '../components/agent/AgentChat.vue'
+import CurriculumList from '../components/journey/CurriculumList.vue'
+import JourneyHeader from '../components/journey/JourneyHeader.vue'
+import NextLessonCard from '../components/journey/NextLessonCard.vue'
+import ProgressOverview from '../components/journey/ProgressOverview.vue'
+import ErrorNotice from '../components/ui/ErrorNotice.vue'
+import LoadingBlock from '../components/ui/LoadingBlock.vue'
+import { ApiError, getAnalysis } from '../api/client'
+import { ANALYSIS_KEY } from '../composables/useProfileDraft'
+import { fetchGoalTrackPlan, type GoalTrackPlan } from '../lib/goalTracks'
+import { isAvailable, isMastered, LEARNING_TRACKS, toCodeMap } from '../lib/lessons'
 import { stackById } from '../lib/stacks'
 import { loadJson } from '../lib/storage'
-import type { Analysis, AnalysisConcept, ConceptStatus } from '../types/analysis'
-import { maturityLabel, STATUS_LABEL } from '../types/analysis'
+import type { Analysis, AnalysisConcept } from '../types/analysis'
 import type { ProfilePayload } from '../types/profile'
 
-const props = defineProps<{
-  analysisId: number
-}>()
-
-const emit = defineEmits<{
-  edit: []
-}>()
-
-type Filter = 'all' | 'todo' | 'done' | 'skip'
+const router = useRouter()
 
 const analysis = ref<Analysis | null>(null)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
 const error = ref('')
-const filter = ref<Filter>('all')
 const selectedCode = ref<string | null>(null)
 const notice = ref('')
 
+const analysisId = loadJson<number | null>(ANALYSIS_KEY, null) ?? 0
 const request = loadJson<ProfilePayload | null>('bridgeform.analysisRequest', null)
 
 const visible = computed(() => (analysis.value?.concepts ?? []).filter((c) => !c.excluded))
+const summary = computed(() => analysis.value?.summary ?? null)
 const stack = computed(() =>
   analysis.value ? stackById(analysis.value.stack_id) : stackById('typescript'),
 )
 const goalTitle = computed(() => request?.goal.title ?? 'Your Terraform journey')
 
-const summary = computed(() => analysis.value?.summary ?? null)
-const doneCount = computed(
-  () => visible.value.filter((c) => c.gap > 0 && c.progress >= 1).length,
+const byCode = computed(() => toCodeMap(visible.value))
+const ordered = computed(() => visible.value)
+const nextConcept = computed(
+  () =>
+    ordered.value.find(
+      (concept) => !isMastered(concept) && isAvailable(concept, byCode.value),
+    ) ?? null,
 )
-const climbableCount = computed(() => visible.value.filter((c) => c.gap > 0).length)
-const skippedCount = computed(() => visible.value.filter((c) => c.gap <= 0).length)
+const queue = computed(() => {
+  if (!nextConcept.value) return []
+  const idx = ordered.value.findIndex((c) => c.code === nextConcept.value!.code)
+  return ordered.value.slice(idx + 1).filter((c) => !isMastered(c)).slice(0, 6)
+})
+
+const climbable = computed(() => visible.value.filter((c) => c.gap > 0))
+const doneCount = computed(() => climbable.value.filter(isMastered).length)
+
+const learningModules = computed(() => {
+  const modules = LEARNING_TRACKS.map((track) => ({
+    ...track,
+    concepts: visible.value.filter((concept) => concept.track === track.track),
+  })).filter((module) => module.concepts.length > 0)
+  const order = trackPlan.value?.order ?? []
+  if (!order.length) return modules
+  const rank = new Map(order.map((id, i) => [id, i]))
+  return [...modules].sort(
+    (a, b) => (rank.get(a.track) ?? 99) - (rank.get(b.track) ?? 99),
+  )
+})
+
+const recommendedTrack = computed(() => trackPlan.value?.order[0] ?? null)
+const trackReasons = computed<Record<string, string>>(() => {
+  const entries = Object.entries(trackPlan.value?.byTrack ?? {}).map(
+    ([id, item]) => [id, item.reason] as const,
+  )
+  return Object.fromEntries(entries)
+})
 
 const selectedConcept = computed(
   () => visible.value.find((c) => c.code === selectedCode.value) ?? null,
 )
-
-const byCode = computed(() => new Map(visible.value.map((c) => [c.code, c])))
-const nextConcept = computed(() => {
-  return visible.value.find((concept) => {
-    if (concept.progress >= 1) return false
-    return concept.prerequisites.every((code) => (byCode.value.get(code)?.progress ?? 1) >= 1)
-  })
-})
-
-const filtered = computed(() => {
-  const items = visible.value
-  if (filter.value === 'done') return items.filter((c) => c.progress >= 1)
-  if (filter.value === 'skip') return items.filter((c) => c.gap <= 0)
-  if (filter.value === 'todo') return items.filter((c) => c.gap > 0 && c.progress < 1)
-  return items
-})
-
-watch(
-  () => props.analysisId,
-  (id) => void load(id),
-  { immediate: true },
+const selectedLocked = computed(
+  () => selectedConcept.value !== null && !isAvailable(selectedConcept.value, byCode.value),
 )
+
+const chatOpen = ref(false)
+const chatConcept = ref<AnalysisConcept | null>(null)
+
+function askAgent(concept: AnalysisConcept | null): void {
+  chatConcept.value = concept
+  chatOpen.value = true
+}
+
+onMounted(() => void load(analysisId))
+
+const trackPlan = ref<GoalTrackPlan | null>(null)
 
 async function load(id: number): Promise<void> {
   state.value = 'loading'
@@ -75,602 +100,240 @@ async function load(id: number): Promise<void> {
   try {
     analysis.value = await getAnalysis(id)
     state.value = 'ready'
+    void loadTrackPlan()
   } catch (cause) {
     error.value = messageFor(cause)
     state.value = 'error'
   }
 }
 
-async function advance(delta: number): Promise<void> {
-  const current = analysis.value
-  const concept = selectedConcept.value
-  if (!current || !concept) return
+async function loadTrackPlan(): Promise<void> {
+  if (!analysis.value) return
+  trackPlan.value = await fetchGoalTrackPlan(
+    request?.goal.id ?? 'aws-foundations',
+    request?.goal.title ?? '',
+    analysis.value.stack_id,
+    request?.notes ?? '',
+  )
+}
 
-  try {
-    analysis.value = await advanceConcept(current.id, concept.code, delta)
-    notice.value =
-      delta > 0
-        ? `${concept.title} moved to ${maturityLabel(concept.current_maturity + delta)}.`
-        : `${concept.title} stepped back.`
-    if ((concept.current_maturity + delta) >= concept.target_maturity) {
-      selectedCode.value = null
-    }
-  } catch (cause) {
-    notice.value = messageFor(cause)
-  }
+function onAdvanced(payload: { analysis: Analysis; message: string }): void {
+  analysis.value = payload.analysis
+  notice.value = payload.message
+
+  const concept = selectedConcept.value
+  if (!concept || !isMastered(concept)) return
+  selectedCode.value = null
 }
 
 function open(concept: AnalysisConcept): void {
   selectedCode.value = concept.code
+  notice.value = ''
 }
 
-function statusTone(status: ConceptStatus): string {
-  if (status === 'skip') return 'done'
-  if (status === 'brushup') return 'brush'
-  return 'learn'
+function continueNext(): void {
+  if (nextConcept.value) open(nextConcept.value)
 }
 
 function messageFor(cause: unknown): string {
   if (cause instanceof ApiError) return cause.message
   return 'Could not reach the API. Is the backend running?'
 }
+
+function goToExperience(): void {
+  void router.push({ name: 'experience' })
+}
 </script>
 
 <template>
   <section class="view">
-    <div v-if="state === 'loading'" class="state-card card">
-      <div class="skeleton-head"></div>
-      <div class="skeleton-line w80"></div>
-      <div class="skeleton-line w60"></div>
-    </div>
+    <LoadingBlock v-if="state === 'loading'" :rows="4" title />
 
-    <div v-else-if="state === 'error'" class="state-card card" role="alert">
-      <p class="eyebrow">Journey unavailable</p>
-      <h2 class="display">We could not load your journey.</h2>
-      <p class="muted">{{ error }}</p>
-      <div class="actions">
-        <button class="btn primary" @click="load(analysisId)">Retry</button>
-        <button class="btn ghost" @click="emit('edit')">Start over</button>
-      </div>
+    <div v-else-if="state === 'error'" class="state">
+      <ErrorNotice :message="error" retry-label="Retry" @retry="load(analysisId)">
+        <div class="state-actions">
+          <button class="btn primary" @click="load(analysisId)">Retry</button>
+          <button class="btn ghost" @click="goToExperience">Start over</button>
+        </div>
+      </ErrorNotice>
     </div>
 
     <template v-else-if="analysis && summary">
-      <header class="head">
-        <div class="head-copy">
-          <p class="eyebrow">Your journey · {{ goalTitle }}</p>
-          <h1 class="display">
-            Learn Terraform through {{ stack.label }}.
-          </h1>
-          <p class="lede">
-            Your background already covers <b>{{ skippedCount }} of {{ summary.total_concepts }}</b>
-            concepts. Follow the line, open a bridge when you reach it, and climb each dot toward its
-            own target.
-          </p>
-        </div>
-
-        <div class="head-side">
-          <button class="pill accent" @click="emit('edit')">{{ stack.label }} · change</button>
-          <div class="score">
-            <span class="score-label">Overall maturity</span>
-            <div class="score-value">
-              <b>{{ summary.current_maturity }}</b>
-              <span>/ {{ summary.target_maturity }}</span>
-            </div>
-            <span class="score-sub">started at {{ summary.start_maturity }}</span>
-          </div>
-        </div>
-      </header>
-
-      <section class="progress-card card">
-        <div class="progress-head">
-          <div>
-            <p class="eyebrow">Progress</p>
-            <p class="progress-title">
-              {{ doneCount }} of {{ climbableCount }} concepts climbed
-            </p>
-          </div>
-          <span class="pill accent">{{ summary.progress_pct }}%</span>
-        </div>
-        <div class="bar" role="progressbar" :aria-valuenow="summary.progress_pct" aria-valuemin="0" aria-valuemax="100">
-          <span :style="{ width: `${summary.progress_pct}%` }"></span>
-        </div>
-        <div class="stats">
-          <div class="stat"><b>{{ skippedCount }}</b><span>known already</span></div>
-          <div class="stat"><b>{{ doneCount }}</b><span>climbed</span></div>
-          <div class="stat"><b class="brush">{{ summary.brushup }}</b><span>brush-up</span></div>
-          <div class="stat"><b class="learn">{{ summary.learn }}</b><span>to learn</span></div>
-          <div class="stat"><b>{{ summary.remaining_minutes }}m</b><span>left</span></div>
-        </div>
-      </section>
-
-      <section v-if="nextConcept" class="next card">
-        <div class="next-ring">
-          <MaturityRing :value="nextConcept.progress" :size="62" :stroke="6" tone="accent" />
-        </div>
-        <div class="next-copy">
-          <p class="eyebrow">Next up</p>
-          <h2>{{ nextConcept.title }}</h2>
-          <p class="muted">{{ nextConcept.idea }}</p>
-          <span v-if="nextConcept.anchor_label" class="pill">
-            {{ stack.label }} anchor: {{ nextConcept.anchor_label }}
-          </span>
-        </div>
-        <button class="btn primary" @click="open(nextConcept)">Open bridge →</button>
-      </section>
-
-      <section class="line-card card">
-        <div class="line-head">
-          <p class="eyebrow">The exact path</p>
-          <span class="muted small">solid line = climbed · dashed = still ahead</span>
-        </div>
-        <JourneyLine :concepts="visible" @select="open" />
-      </section>
+      <JourneyHeader
+        :goal-title="goalTitle"
+        :stack-label="stack.label"
+        :done-count="doneCount"
+        :total-count="climbable.length"
+        :remaining-minutes="summary.remaining_minutes"
+        :progress-pct="summary.progress_pct"
+        :next-title="nextConcept?.title ?? null"
+        @continue="continueNext"
+      />
 
       <p v-if="notice" class="notice" role="status">{{ notice }}</p>
 
-      <section class="bank">
-        <div class="bank-head">
-          <div>
-            <p class="eyebrow">Bridge bank</p>
-            <h2 class="display small-display">Every concept, in your language.</h2>
-          </div>
-          <div class="filters" role="group" aria-label="Filter concepts">
-            <button
-              v-for="item in [
-                { key: 'all', label: 'All' },
-                { key: 'todo', label: 'To climb' },
-                { key: 'done', label: 'Covered' },
-                { key: 'skip', label: 'Skipped' },
-              ] as const"
-              :key="item.key"
-              :class="{ on: filter === item.key }"
-              :aria-pressed="filter === item.key"
-              @click="filter = item.key"
-            >
-              {{ item.label }}
-            </button>
-          </div>
+      <div class="learn-layout">
+        <div class="main-col">
+          <CurriculumList
+            :modules="learningModules"
+            :next-code="nextConcept?.code ?? null"
+            :recommended-track="recommendedTrack"
+            :track-reasons="trackReasons"
+            :goal-title="goalTitle"
+            @select="open"
+          />
         </div>
 
-        <div class="cards">
-          <button
-            v-for="concept in filtered"
-            :key="concept.code"
-            class="concept-card"
-            :class="{ covered: concept.progress >= 1 }"
-            @click="open(concept)"
-          >
-            <div class="card-top">
-              <span class="code">{{ concept.code }} · {{ concept.domain }}</span>
-              <MaturityRing
-                :value="concept.progress"
-                :size="38"
-                :stroke="4"
-                :tone="concept.progress >= 1 ? 'done' : concept.status === 'brushup' ? 'brush' : 'learn'"
-              />
-            </div>
-            <h3>{{ concept.title }}</h3>
-            <p class="card-idea">{{ concept.idea }}</p>
-            <div class="card-meta">
-              <span class="pill" :class="statusTone(concept.status)">{{ STATUS_LABEL[concept.status] }}</span>
-              <span v-if="concept.anchor_label" class="anchor-label">{{ concept.anchor_label }}</span>
-              <span v-else class="anchor-label none">new domain</span>
-            </div>
-          </button>
-        </div>
+        <aside class="side-col" aria-label="Learning sidebar">
+          <NextLessonCard
+            :concept="nextConcept"
+            :stack-label="stack.label"
+            :queue="queue"
+            @open="open"
+          />
+          <ProgressOverview
+            :summary="summary"
+            :done-count="doneCount"
+            :total-count="climbable.length"
+          />
+          <section class="card how" aria-label="How progress works">
+            <p class="eyebrow">How progress works</p>
+            <ol>
+              <li><b>1 · Learn</b> — read the bridge in your stack's language.</li>
+              <li><b>2 · Boundary</b> — learn where the analogy breaks.</li>
+              <li><b>3 · Check</b> — pass the short test to unlock the next lesson.</li>
+            </ol>
+          </section>
+        </aside>
+      </div>
 
-        <p v-if="filtered.length === 0" class="empty-filter">Nothing here yet.</p>
-      </section>
+      <BridgePanel
+        :open="selectedConcept !== null"
+        :concept="selectedConcept"
+        :analysis-id="analysis.id"
+        :stack-id="analysis.stack_id"
+        :stack-label="stack.label"
+        :learner-notes="request?.notes ?? ''"
+        :locked="selectedLocked"
+        @close="selectedCode = null"
+        @advanced="onAdvanced"
+        @ask="askAgent"
+      />
+
+      <button
+        v-if="!chatOpen"
+        class="ask-fab"
+        aria-label="Ask the learning assistant"
+        @click="askAgent(null)"
+      >
+        ✦ Ask
+      </button>
+
+      <AgentChat
+        :open="chatOpen"
+        :analysis-id="analysis.id"
+        :stack-label="stack.label"
+        :concept="chatConcept"
+        @close="chatOpen = false"
+      />
     </template>
-
-    <BridgePanel
-      :open="selectedConcept !== null"
-      :concept="selectedConcept"
-      :stack-id="analysis?.stack_id ?? 'typescript'"
-      :stack-label="stack.label"
-      :learner-notes="request?.notes ?? ''"
-      @close="selectedCode = null"
-      @advance="advance"
-    />
   </section>
 </template>
 
 <style scoped>
 .view {
   display: grid;
-  gap: var(--space-5);
-}
-
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: var(--space-5);
-  flex-wrap: wrap;
-}
-
-.head-copy {
-  display: grid;
-  gap: var(--space-2);
-  max-width: 720px;
-}
-
-.head h1 {
-  font-size: clamp(30px, 4.4vw, 50px);
-}
-
-.lede {
-  margin: 0;
-  max-width: 62ch;
-  color: var(--muted);
-  font-size: 14.5px;
-}
-
-.lede b {
-  color: var(--ink);
-}
-
-.head-side {
-  display: grid;
-  justify-items: end;
-  gap: var(--space-3);
-}
-
-.head-side .pill {
-  border: 1px solid #b6dcd4;
-  cursor: pointer;
-}
-
-.score {
-  display: grid;
-  justify-items: end;
-  gap: 1px;
-}
-
-.score-label {
-  color: var(--faint);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.score-value b {
-  font-family: var(--serif);
-  font-size: 40px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-}
-
-.score-value span {
-  color: var(--faint);
-  font-size: 15px;
-}
-
-.score-sub {
-  color: var(--faint);
-  font-size: 11px;
-}
-
-.progress-card {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-}
-
-.progress-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.progress-title {
-  margin: 3px 0 0;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.bar {
-  height: 9px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--bg-2);
-}
-
-.bar span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), #2f9e8f);
-  transition: width 500ms ease-out;
-}
-
-.stats {
-  display: flex;
-  gap: var(--space-5);
-  flex-wrap: wrap;
-}
-
-.stat {
-  display: grid;
-  gap: 1px;
-}
-
-.stat b {
-  font-size: 19px;
-  letter-spacing: -0.01em;
-}
-
-.stat b.brush {
-  color: var(--brush);
-}
-
-.stat b.learn {
-  color: var(--learn);
-}
-
-.stat span {
-  color: var(--faint);
-  font-size: 10px;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.next {
-  display: flex;
-  align-items: center;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-color: #b6dcd4;
-  background: linear-gradient(120deg, var(--paper) 0%, var(--accent-soft) 140%);
 }
 
-.next-ring {
-  flex: 0 0 auto;
-}
-
-.next-copy {
+.learn-layout {
   display: grid;
-  gap: 3px;
-  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.main-col {
+  display: grid;
+  gap: var(--space-4);
   min-width: 0;
 }
 
-.next-copy h2 {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 22px;
-  font-weight: 500;
-}
-
-.next-copy p {
-  margin: 0;
-  font-size: 13px;
-}
-
-.next-copy .pill {
-  justify-self: start;
-  margin-top: 4px;
-}
-
-.line-card {
+.side-col {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) var(--space-2);
+  gap: var(--space-3);
+  position: sticky;
+  top: 84px;
 }
 
-.line-head {
+.state {
+  max-width: 560px;
+}
+
+.state-actions {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-2);
+  gap: 8px;
   flex-wrap: wrap;
-}
-
-.small {
-  font-size: 11px;
 }
 
 .notice {
   margin: 0;
   padding: 10px 14px;
-  border: 1px solid #b6dcd4;
+  border: 1px solid #BFDBFE;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent-ink);
   font-size: 12.5px;
 }
 
-.bank {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.bank-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.small-display {
-  margin-top: 2px;
-  font-size: 22px;
-}
-
-.filters {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  overflow: hidden;
-}
-
-.filters button {
-  padding: 7px 13px;
-  border: 0;
-  border-right: 1px solid var(--line);
-  background: transparent;
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.filters button:last-child {
-  border-right: 0;
-}
-
-.filters button.on {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.concept-card {
+.how {
+  padding: var(--space-4);
   display: grid;
   gap: 8px;
-  padding: 15px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--paper);
-  box-shadow: var(--shadow);
-  text-align: left;
-  transition: transform 150ms ease-out, border-color 150ms ease-out;
 }
 
-.concept-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent);
-}
-
-.concept-card.covered {
-  background: var(--paper-2);
-}
-
-.card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.code {
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: 10px;
-}
-
-.concept-card h3 {
+.how ol {
   margin: 0;
-  font-size: 14.5px;
-  line-height: 1.25;
-}
-
-.card-idea {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
   color: var(--muted);
   font-size: 12px;
-  line-height: 1.4;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  line-height: 1.5;
 }
 
-.card-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 2px;
+.how b {
+  color: var(--ink);
 }
 
-.card-meta .pill {
-  padding: 2px 8px;
-  font-size: 10px;
+.ask-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 45;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 14px 34px -10px rgb(24 101 242 / 55%);
+  transition: transform 150ms ease-out;
 }
 
-.anchor-label {
-  overflow: hidden;
-  color: var(--faint);
-  font-size: 10.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.ask-fab:hover {
+  transform: translateY(-2px);
 }
 
-.anchor-label.none {
-  font-style: italic;
-}
-
-.empty-filter {
-  margin: 0;
-  padding: 20px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius-sm);
-  color: var(--muted);
-  text-align: center;
-  font-size: 12.5px;
-}
-
-.state-card {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-3);
-  max-width: 560px;
-  padding: var(--space-6);
-}
-
-.state-card h2 {
-  font-size: 26px;
-}
-
-.actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.skeleton-head {
-  width: 60%;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--bg-2);
-}
-
-.skeleton-line {
-  height: 12px;
-  border-radius: 6px;
-  background: var(--bg-2);
-}
-
-.skeleton-line.w80 {
-  width: 80%;
-}
-
-.skeleton-line.w60 {
-  width: 60%;
-}
-
-@media (max-width: 960px) {
-  .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 680px) {
-  .cards {
+@media (max-width: 1020px) {
+  .learn-layout {
     grid-template-columns: 1fr;
   }
 
-  .next {
-    flex-wrap: wrap;
+  .side-col {
+    position: static;
   }
 }
 </style>

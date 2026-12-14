@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 ConceptStatus = Literal["skip", "brushup", "learn"]
 Confidence = Literal["high", "medium", "low"]
+ConceptTrack = Literal["foundations", "security", "scale", "cost"]
 
 
 class AnalysisCreate(BaseModel):
@@ -20,15 +21,44 @@ class ConceptPatch(BaseModel):
 
 
 class ConceptProgress(BaseModel):
-    """Advance (or rewind) a concept's maturity within its start/target range."""
+    """Advance (or rewind) a concept's maturity within its start/target range.
+
+    Forward moves must carry a passed check: the id returned by the check
+    endpoint plus the answer that was verified. Rewinds need no check.
+    """
 
     delta: float = Field(default=1.0, ge=-5, le=5)
+    check_id: str | None = Field(default=None, max_length=36)
+    answer_index: int | None = Field(default=None, ge=0)
+
+
+class ConceptCheckOut(BaseModel):
+    """A lesson check without the answer, so the learner has to try."""
+
+    id: str
+    concept_code: str
+    mode: Literal["llm", "fallback"]
+    question: str
+    options: list[str]
+
+
+class ConceptCheckAnswer(BaseModel):
+    answer_index: int = Field(ge=0)
+
+
+class ConceptCheckAnswerOut(BaseModel):
+    """The verdict on an attempt. The correct index and the explanation are
+    withheld until the learner gets it right, so progress cannot be guessed."""
+
+    correct: bool
+    explanation: str
 
 
 class ConceptResultOut(BaseModel):
     code: str
     title: str
     domain: str
+    track: ConceptTrack = "foundations"
     effort_minutes: int
     status: ConceptStatus
     confidence: Confidence | None

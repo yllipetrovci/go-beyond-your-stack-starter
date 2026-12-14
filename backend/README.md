@@ -95,7 +95,21 @@ backend/
 Taken together, the five core capabilities are: profiles (`/api/profiles`),
 maturity gap analysis (`/api/analyses`), the ordered journey (concept order +
 prerequisites in the analysis response), progress (`.../progress`), and the agent
-(`/api/agent/*` with a curated fallback).
+(`/api/agent/*` with a curated fallback). Forward progress is gated by lesson
+checks: `.../check` creates one, `.../check/{id}/answer` grades an attempt without
+revealing the answer, and `.../progress` refuses a forward move unless the same
+check id is supplied with the correct answer. The learning agent
+(`POST /api/agent/chat`, resume via `GET /api/agent/conversations/{id}`)
+answers questions with prompt chaining (router → tools → responder),
+exact-match caching keyed by content hash plus progress fingerprint, and
+conversation compaction after 10 assistant replies; diagrams render as SVG plus
+editable draw.io mxfile XML. Sessions are listed per analysis with
+`GET /api/agent/conversations` (filterable by lesson scope) and removed with
+`DELETE /api/agent/conversations/{id}`.
+Track order per goal comes from
+`POST /api/agent/tracks` — currently a per-goal mock (`mode="fallback"`, see
+`services.agent.tracks`); a real LLM will generate it dynamically there, keeping
+the mock as the graceful fallback.
 
 ## Secrets
 

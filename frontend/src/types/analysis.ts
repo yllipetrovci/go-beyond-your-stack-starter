@@ -1,11 +1,13 @@
 export type ConceptStatus = 'skip' | 'brushup' | 'learn'
 export type Confidence = 'high' | 'medium' | 'low'
 export type ConceptDomain = 'terraform' | 'aws'
+export type ConceptTrack = 'foundations' | 'security' | 'scale' | 'cost'
 
 export interface AnalysisConcept {
   code: string
   title: string
   domain: ConceptDomain
+  track: ConceptTrack
   effort_minutes: number
   status: ConceptStatus
   confidence: Confidence | null
@@ -53,6 +55,30 @@ export interface Analysis {
 export interface ConceptPatch {
   status?: ConceptStatus
   excluded?: boolean
+}
+
+export interface ConceptCheck {
+  id: string
+  concept_code: string
+  mode: 'llm' | 'fallback'
+  question: string
+  options: string[]
+}
+
+export interface ConceptCheckAnswer {
+  correct: boolean
+  explanation: string
+}
+
+export interface LessonCheckPass {
+  checkId: string
+  answerIndex: number
+}
+
+export interface LessonProgress {
+  delta: number
+  checkId?: string
+  answerIndex?: number
 }
 
 export const STATUS_LABEL: Record<ConceptStatus, string> = {

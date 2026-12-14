@@ -26,6 +26,32 @@ def init_db() -> None:
 
     Base.metadata.create_all(bind=engine)
     _ensure_columns()
+    _backfill_tracks()
+
+
+def _backfill_tracks() -> None:
+    """Give pre-track analyses their real track instead of the column default."""
+    from app.services import concepts as _concepts  # deferred: services import config only
+
+    try:
+        tracks = {concept.code: concept.track for concept in _concepts.load_concepts()}
+    except Exception:  # noqa: BLE001 — data problems surface through the API anyway
+        return
+    if not tracks:
+        return
+    with engine.begin() as connection:
+        from sqlalchemy import text as _text
+
+        for code, track in tracks.items():
+            if track == "foundations":
+                continue
+            connection.execute(
+                _text(
+                    "UPDATE concept_scores SET track = :track "
+                    "WHERE concept_code = :code AND track = 'foundations'"
+                ),
+                {"track": track, "code": code},
+            )
 
 
 # Columns added after the first prototype; SQLite needs an explicit ALTER TABLE.
@@ -36,6 +62,7 @@ _ADDED_COLUMNS: dict[str, list[tuple[str, str]]] = {
         ("start_maturity", "FLOAT NOT NULL DEFAULT 0"),
         ("target_maturity", "FLOAT NOT NULL DEFAULT 4"),
         ("current_maturity", "FLOAT NOT NULL DEFAULT 0"),
+        ("track", "VARCHAR(20) NOT NULL DEFAULT 'foundations'"),
     ],
 }
 

@@ -12,9 +12,24 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.config import get_settings
 from app.db import Base, get_db
 from app.main import create_app
 from app.models import db as _db  # noqa: F401  (registers the tables)
+
+
+@pytest.fixture(autouse=True)
+def _force_llm_fallback(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Never spend money or wait on the network in tests.
+
+    The repo `.env` may hold a real key for local runs; the suite must stay
+    deterministic, so every test sees an unconfigured provider unless it
+    explicitly stubs one (see test_agent_llm.py).
+    """
+    monkeypatch.setenv("LLM_API_KEY", "")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 @pytest.fixture()

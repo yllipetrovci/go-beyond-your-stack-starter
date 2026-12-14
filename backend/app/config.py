@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr | None = None
     llm_model: str = "gpt-4o-mini"
     llm_timeout_seconds: float = 8.0
+    # Some gateways/models only accept the default temperature; tune without code.
+    llm_temperature: float = 0.4
 
     # Langfuse tracing is optional. Leave the keys empty to disable it.
     langfuse_public_key: str | None = None

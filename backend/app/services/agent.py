@@ -13,7 +13,7 @@ import urllib.error
 import urllib.request
 
 from app.config import Settings, get_settings
-from app.models.agent import AgentBridgeOut, AgentQuizOut, QuizOut
+from app.models.agent import AgentBridgeOut, AgentQuizOut, AgentTracksOut, QuizOut, TrackPlanOut
 from app.models.concept import Anchor, Bridge
 from app.services import concepts
 
@@ -103,6 +103,63 @@ def deterministic_quiz(bridge: Bridge) -> QuizOut:
     )
 
 
+# Mocked goal → track plans. A real LLM will generate these dynamically:
+# call it here (same provider/adapter as _call_llm), validate with TrackPlanOut,
+# and keep this table as the mode="fallback" path when the provider is down.
+MOCK_TRACK_PLANS: dict[str, list[tuple[str, str]]] = {
+    "aws-foundations": [
+        ("foundations", "Everything else builds on the language and workflow."),
+        ("security", "Your first real resources must be safe by default."),
+        ("scale", "Then grow: networking, regions and reuse."),
+        ("cost", "Finish with the lifecycle that controls the bill."),
+    ],
+    "interview": [
+        ("foundations", "Interviewers probe the core loop first — nail this."),
+        ("security", "Least-privilege scenarios come up in almost every loop."),
+        ("cost", "Plan / apply / destroy questions are interview classics."),
+        ("scale", "Round it out with networking and reuse at scale."),
+    ],
+    "migrate": [
+        ("foundations", "Read the code you are about to write, first."),
+        ("cost", "State and the apply loop come first when code-ifying clicks."),
+        ("security", "Rebuild the console setup with safe defaults."),
+        ("scale", "Then grow it: networking, regions and reuse."),
+    ],
+}
+
+MOCK_TRACK_DEFAULT: list[tuple[str, str]] = [
+    ("foundations", "Start where everything connects."),
+    ("security", "Make your first resources safe by default."),
+    ("scale", "Then grow: networking, regions and reuse."),
+    ("cost", "Finish with the lifecycle that controls the bill."),
+]
+
+
+def tracks(
+    goal_id: str,
+    goal_title: str = "",
+    stack_id: str = "typescript",
+    notes: str = "",
+    settings: Settings | None = None,
+) -> AgentTracksOut:
+    """Order the four tracks for a goal. Mocked for now (mode="fallback").
+
+    When the LLM is wired up, send {goal, stack, notes, track summaries} to the
+    provider here, validate the ordered tracks with TrackPlanOut, and return
+    mode="llm". The mock below stays as the graceful fallback.
+    """
+    _ = (goal_title, stack_id, notes, settings)  # reserved for the LLM prompt
+    plan = MOCK_TRACK_PLANS.get(goal_id, MOCK_TRACK_DEFAULT)
+    return AgentTracksOut(
+        mode="fallback",
+        goal_id=goal_id,
+        tracks=[
+            TrackPlanOut(track=track, priority=index, reason=reason)
+            for index, (track, reason) in enumerate(plan, start=1)
+        ],
+    )
+
+
 def _bridge_out(bridge: Bridge, anchor: Anchor | None, quiz_item: QuizOut) -> AgentBridgeOut:
     return AgentBridgeOut(
         mode="fallback",
@@ -135,7 +192,7 @@ def _call_llm(
     body = json.dumps(
         {
             "model": settings.llm_model,
-            "temperature": 0.4,
+            "temperature": settings.llm_temperature,
             "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},

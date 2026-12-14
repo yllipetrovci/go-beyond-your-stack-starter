@@ -1,6 +1,7 @@
 """Database tables for profiles, analyses and concept verdicts."""
 
 import json
+import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
@@ -84,6 +85,7 @@ class ConceptScore(Base):
     concept_code: Mapped[str] = mapped_column(String(20))
     title: Mapped[str] = mapped_column(String(160))
     domain: Mapped[str] = mapped_column(String(20))
+    track: Mapped[str] = mapped_column(String(20), default="foundations")
     effort_minutes: Mapped[int] = mapped_column(Integer)
     start_maturity: Mapped[float] = mapped_column(Float, default=0.0)
     target_maturity: Mapped[float] = mapped_column(Float, default=4.0)
@@ -102,3 +104,74 @@ class ConceptScore(Base):
     @property
     def prerequisites(self) -> list[str]:
         return json.loads(self.prerequisites_json)
+
+
+class ConceptCheck(Base):
+    """A one-off lesson check. Progress requires answering its stored answer correctly."""
+
+    __tablename__ = "concept_checks"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    analysis_id: Mapped[int] = mapped_column(
+        ForeignKey("analyses.id", ondelete="CASCADE"), index=True
+    )
+    concept_code: Mapped[str] = mapped_column(String(20), index=True)
+    mode: Mapped[str] = mapped_column(String(10), default="fallback")
+    question: Mapped[str] = mapped_column(Text)
+    options_json: Mapped[str] = mapped_column(Text)
+    answer_index: Mapped[int] = mapped_column(Integer)
+    explanation: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    @property
+    def options(self) -> list[str]:
+        return json.loads(self.options_json)
+
+
+class AgentConversation(Base):
+    """Persisted chat with the learning agent, scoped to one analysis.
+
+    Turns are stored as JSON; once the assistant has replied more than
+    COMPACT_AFTER times, the oldest turns are folded into `summary`
+    (see services.agent_chat) so context stays bounded.
+    """
+
+    __tablename__ = "agent_conversations"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    analysis_id: Mapped[int] = mapped_column(
+        ForeignKey("analyses.id", ondelete="CASCADE"), index=True
+    )
+    concept_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    summary: Mapped[str] = mapped_column(Text, default="")
+    turns_json: Mapped[str] = mapped_column(Text, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    @property
+    def turns(self) -> list[dict[str, object]]:
+        return json.loads(self.turns_json)
+
+
+class AgentCache(Base):
+    """Exact-match cache for deterministic agent answers.
+
+    The key already contains a hash of the concept data, so content edits
+    naturally invalidate old entries without any purge job.
+    """
+
+    __tablename__ = "agent_cache"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value_json: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    @property
+    def value(self) -> dict[str, object]:
+        return json.loads(self.value_json)

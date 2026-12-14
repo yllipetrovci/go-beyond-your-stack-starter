@@ -95,7 +95,7 @@ const emit = defineEmits<{
 .levels button.on {
   border-color: var(--accent);
   background: var(--accent);
-  color: #f7fffd;
+  color: #FFFFFF;
   font-weight: 700;
 }
 

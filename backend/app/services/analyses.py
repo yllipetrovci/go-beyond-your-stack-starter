@@ -1,18 +1,22 @@
 """Persist analyses, maturity progress and expose their API representation."""
 
 import json
+from typing import cast
 
 from sqlalchemy.orm import Session
 
 from app.models.analysis import (
     AnalysisOut,
     AnalysisSummaryOut,
+    ConceptCheckAnswerOut,
+    ConceptCheckOut,
     ConceptPatch,
     ConceptResultOut,
+    ConceptTrack,
 )
-from app.models.db import Analysis, ConceptScore, Profile
+from app.models.db import Analysis, ConceptCheck, ConceptScore, Profile
+from app.services import agent, concepts
 from app.services import analysis as scoring
-from app.services import concepts
 
 ANALYSIS_MODEL = "deterministic-v1"
 
@@ -23,6 +27,18 @@ class AnalysisNotFound(LookupError):
 
 class ConceptNotFound(LookupError):
     """Raised when a concept code is not part of an analysis."""
+
+
+class CheckRequired(Exception):
+    """Raised when a forward move arrives without a lesson check."""
+
+
+class CheckNotFound(LookupError):
+    """Raised when a lesson check id is unknown or belongs to another lesson."""
+
+
+class CheckFailed(Exception):
+    """Raised when the submitted answer is not the check's answer."""
 
 
 def create_analysis(db: Session, profile: Profile, stack_id: str | None = None) -> Analysis:
@@ -48,6 +64,7 @@ def create_analysis(db: Session, profile: Profile, stack_id: str | None = None) 
             concept_code=verdict.concept.code,
             title=verdict.concept.title,
             domain=verdict.concept.domain,
+            track=verdict.concept.track,
             effort_minutes=verdict.concept.effort_minutes,
             start_maturity=verdict.start_maturity,
             target_maturity=verdict.target_maturity,
@@ -104,26 +121,121 @@ def patch_concept(
     return analysis
 
 
+def create_concept_check(
+    db: Session,
+    analysis_id: int,
+    concept_code: str,
+) -> ConceptCheck:
+    """Create a stored lesson check; its answer never leaves the server."""
+    analysis = get_analysis(db, analysis_id)
+    if analysis is None:
+        raise AnalysisNotFound(analysis_id)
+
+    _score_or_404(analysis, concept_code)
+
+    quiz = agent.quiz(concept_code, analysis.stack_id)
+    check = ConceptCheck(
+        analysis_id=analysis.id,
+        concept_code=concept_code,
+        mode=quiz.mode,
+        question=quiz.quiz.question,
+        options_json=json.dumps(quiz.quiz.options),
+        answer_index=quiz.quiz.answer,
+        explanation=quiz.quiz.explanation,
+    )
+    db.add(check)
+    db.commit()
+    db.refresh(check)
+    return check
+
+
+def answer_concept_check(
+    db: Session,
+    analysis_id: int,
+    concept_code: str,
+    check_id: str,
+    answer_index: int,
+) -> ConceptCheckAnswerOut:
+    check = _find_check(db, analysis_id, concept_code, check_id)
+    correct = check.answer_index == answer_index
+    return ConceptCheckAnswerOut(
+        correct=correct,
+        explanation=check.explanation if correct else "",
+    )
+
+
 def advance_concept(
     db: Session,
     analysis_id: int,
     concept_code: str,
     delta: float,
+    check_id: str | None = None,
+    answer_index: int | None = None,
 ) -> Analysis:
-    """Move a concept's current maturity and keep the verdict in sync with it."""
+    """Move a concept's current maturity and keep the verdict in sync with it.
+
+    Moving forward is gated by a lesson check: the answer must match the one
+    stored when the check was created. Rewinding is always allowed.
+    """
     analysis = get_analysis(db, analysis_id)
     if analysis is None:
         raise AnalysisNotFound(analysis_id)
 
     score = _score_or_404(analysis, concept_code)
+    check: ConceptCheck | None = None
+
+    if delta > 0:
+        check = _require_passed_check(db, analysis, concept_code, check_id, answer_index)
+
     bounded = min(max(score.current_maturity + delta, score.start_maturity), score.target_maturity)
     score.current_maturity = bounded
     score.status = scoring.band_for(score.current_maturity, score.target_maturity)
+
+    if check is not None:
+        db.delete(check)
 
     _apply_summary(analysis, scoring.summarize(analysis.scores))
     db.commit()
     db.refresh(analysis)
     return analysis
+
+
+def check_out(check: ConceptCheck) -> ConceptCheckOut:
+    return ConceptCheckOut(
+        id=check.id,
+        concept_code=check.concept_code,
+        mode=check.mode,
+        question=check.question,
+        options=check.options,
+    )
+
+
+def _require_passed_check(
+    db: Session,
+    analysis: Analysis,
+    concept_code: str,
+    check_id: str | None,
+    answer_index: int | None,
+) -> ConceptCheck:
+    if not check_id or answer_index is None:
+        raise CheckRequired
+
+    check = _find_check(db, analysis.id, concept_code, check_id)
+    if check.answer_index != answer_index:
+        raise CheckFailed
+    return check
+
+
+def _find_check(
+    db: Session,
+    analysis_id: int,
+    concept_code: str,
+    check_id: str,
+) -> ConceptCheck:
+    check = db.get(ConceptCheck, check_id)
+    if check is None or check.analysis_id != analysis_id or check.concept_code != concept_code:
+        raise CheckNotFound(check_id)
+    return check
 
 
 def to_out(analysis: Analysis) -> AnalysisOut:
@@ -146,6 +258,7 @@ def _concept_out(score: ConceptScore, stack_id: str) -> ConceptResultOut:
         code=score.concept_code,
         title=score.title,
         domain=score.domain,
+        track=cast(ConceptTrack, score.track or "foundations"),
         effort_minutes=score.effort_minutes,
         status=score.status,
         confidence=score.confidence,

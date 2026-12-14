@@ -3,6 +3,7 @@
     "code": "TF-01",
     "title": "Infrastructure as Code",
     "domain": "terraform",
+    "track": "foundations",
     "effort_minutes": 20,
     "summary": "Declarative desired state instead of imperative click-ops or scripts.",
     "prerequisites": [],
@@ -12,6 +13,7 @@
     "code": "TF-02",
     "title": "Terraform CLI workflow",
     "domain": "terraform",
+    "track": "foundations",
     "effort_minutes": 15,
     "summary": "How init, plan, apply and destroy fit together.",
     "prerequisites": [
@@ -23,6 +25,7 @@
     "code": "TF-03",
     "title": "HCL syntax and file layout",
     "domain": "terraform",
+    "track": "foundations",
     "effort_minutes": 30,
     "summary": "Blocks, arguments, expressions and the main/variables/outputs split.",
     "prerequisites": [
@@ -34,6 +37,7 @@
     "code": "TF-04",
     "title": "Providers and version pinning",
     "domain": "terraform",
+    "track": "security",
     "effort_minutes": 20,
     "summary": "How Terraform talks to AWS and why versions are pinned.",
     "prerequisites": [
@@ -45,6 +49,7 @@
     "code": "TF-05",
     "title": "terraform init",
     "domain": "terraform",
+    "track": "foundations",
     "effort_minutes": 20,
     "summary": "Fetch providers and modules, then prepare the working directory.",
     "prerequisites": [
@@ -57,6 +62,7 @@
     "code": "TF-06",
     "title": "Resources and references",
     "domain": "terraform",
+    "track": "foundations",
     "effort_minutes": 30,
     "summary": "Declare managed objects and reference their attributes.",
     "prerequisites": [
@@ -69,6 +75,7 @@
     "code": "TF-07",
     "title": "State and local state",
     "domain": "terraform",
+    "track": "cost",
     "effort_minutes": 25,
     "summary": "Terraform's record of what it believes exists, and why it matters.",
     "prerequisites": [
@@ -81,6 +88,7 @@
     "code": "TF-08",
     "title": "terraform plan",
     "domain": "terraform",
+    "track": "cost",
     "effort_minutes": 30,
     "summary": "Read the diff between desired and recorded state before changing anything.",
     "prerequisites": [
@@ -93,6 +101,7 @@
     "code": "TF-09",
     "title": "terraform apply",
     "domain": "terraform",
+    "track": "cost",
     "effort_minutes": 25,
     "summary": "Converge real infrastructure to the declared configuration.",
     "prerequisites": [
@@ -104,6 +113,7 @@
     "code": "TF-10",
     "title": "terraform destroy",
     "domain": "terraform",
+    "track": "cost",
     "effort_minutes": 15,
     "summary": "Remove everything the configuration created, safely.",
     "prerequisites": [
@@ -115,6 +125,7 @@
     "code": "TF-11",
     "title": "Variables and tfvars",
     "domain": "terraform",
+    "track": "foundations",
     "effort_minutes": 25,
     "summary": "Typed inputs, defaults and precedence.",
     "prerequisites": [
@@ -126,6 +137,7 @@
     "code": "TF-12",
     "title": "Outputs",
     "domain": "terraform",
+    "track": "foundations",
     "effort_minutes": 15,
     "summary": "Expose values that other modules or humans need.",
     "prerequisites": [
@@ -138,6 +150,7 @@
     "code": "TF-13",
     "title": "Data sources",
     "domain": "terraform",
+    "track": "scale",
     "effort_minutes": 20,
     "summary": "Read existing infrastructure without managing it.",
     "prerequisites": [
@@ -150,6 +163,7 @@
     "code": "TF-14",
     "title": "Modules",
     "domain": "terraform",
+    "track": "scale",
     "effort_minutes": 35,
     "summary": "Package resources behind inputs and outputs for reuse.",
     "prerequisites": [
@@ -163,6 +177,7 @@
     "code": "AW-01",
     "title": "AWS account and IAM basics",
     "domain": "aws",
+    "track": "security",
     "effort_minutes": 25,
     "summary": "Accounts, users, roles and why long-lived keys are risky.",
     "prerequisites": [],
@@ -172,6 +187,7 @@
     "code": "AW-02",
     "title": "Regions and availability zones",
     "domain": "aws",
+    "track": "scale",
     "effort_minutes": 10,
     "summary": "Where resources live and how that affects latency and resilience.",
     "prerequisites": [
@@ -183,6 +199,7 @@
     "code": "AW-03",
     "title": "AWS provider authentication",
     "domain": "aws",
+    "track": "security",
     "effort_minutes": 20,
     "summary": "How Terraform finds credentials without hard-coding them.",
     "prerequisites": [
@@ -195,6 +212,7 @@
     "code": "AW-04",
     "title": "IAM policies and least privilege",
     "domain": "aws",
+    "track": "security",
     "effort_minutes": 25,
     "summary": "Grant only the actions a workload needs.",
     "prerequisites": [
@@ -206,6 +224,7 @@
     "code": "AW-05",
     "title": "VPC and subnets",
     "domain": "aws",
+    "track": "scale",
     "effort_minutes": 35,
     "summary": "The network foundation every later resource sits in.",
     "prerequisites": [
@@ -217,6 +236,7 @@
     "code": "AW-06",
     "title": "Security groups",
     "domain": "aws",
+    "track": "security",
     "effort_minutes": 20,
     "summary": "Stateful firewall rules for resources in a VPC.",
     "prerequisites": [
@@ -228,6 +248,7 @@
     "code": "AW-07",
     "title": "S3 bucket basics",
     "domain": "aws",
+    "track": "scale",
     "effort_minutes": 20,
     "summary": "Declare a bucket, then think about access and versioning.",
     "prerequisites": [
@@ -240,6 +261,7 @@
     "code": "AW-08",
     "title": "EC2 instance",
     "domain": "aws",
+    "track": "scale",
     "effort_minutes": 30,
     "summary": "Launch compute into a subnet with a security group.",
     "prerequisites": [
@@ -252,6 +274,7 @@
     "code": "AW-09",
     "title": "Cleanup and cost awareness",
     "domain": "aws",
+    "track": "cost",
     "effort_minutes": 10,
     "summary": "Destroy what you created and understand what costs money.",
     "prerequisites": [

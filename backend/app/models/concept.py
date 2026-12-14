@@ -9,6 +9,7 @@ class Concept(BaseModel):
     code: str = Field(min_length=3, max_length=20)
     title: str = Field(min_length=1, max_length=160)
     domain: Literal["terraform", "aws"]
+    track: Literal["foundations", "security", "scale", "cost"] = "foundations"
     effort_minutes: int = Field(default=20, gt=0, le=240)
     target_maturity: float = Field(default=4, ge=0, le=5)
     summary: str

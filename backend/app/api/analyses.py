@@ -3,7 +3,15 @@
 from fastapi import APIRouter, HTTPException
 
 from app.api.deps import DbSession
-from app.models.analysis import AnalysisCreate, AnalysisOut, ConceptPatch, ConceptProgress
+from app.models.analysis import (
+    AnalysisCreate,
+    AnalysisOut,
+    ConceptCheckAnswer,
+    ConceptCheckAnswerOut,
+    ConceptCheckOut,
+    ConceptPatch,
+    ConceptProgress,
+)
 from app.services import analyses, profiles
 
 router = APIRouter(prefix="/api/analyses", tags=["analyses"])
@@ -62,9 +70,53 @@ def patch_concept(
 
 
 @router.post(
+    "/{analysis_id}/concepts/{concept_code}/check",
+    response_model=ConceptCheckOut,
+    status_code=201,
+    summary="Create a lesson check; passing it unlocks forward progress",
+)
+def create_concept_check(
+    analysis_id: int,
+    concept_code: str,
+    db: DbSession,
+) -> ConceptCheckOut:
+    try:
+        check = analyses.create_concept_check(db, analysis_id, concept_code)
+    except analyses.AnalysisNotFound as exc:
+        raise HTTPException(status_code=404, detail=f"Analysis {analysis_id} not found") from exc
+    except analyses.ConceptNotFound as exc:
+        raise HTTPException(status_code=404, detail=f"Concept {concept_code} not found") from exc
+
+    return analyses.check_out(check)
+
+
+@router.post(
+    "/{analysis_id}/concepts/{concept_code}/check/{check_id}/answer",
+    response_model=ConceptCheckAnswerOut,
+    summary="Answer a lesson check",
+)
+def answer_concept_check(
+    analysis_id: int,
+    concept_code: str,
+    check_id: str,
+    payload: ConceptCheckAnswer,
+    db: DbSession,
+) -> ConceptCheckAnswerOut:
+    try:
+        return analyses.answer_concept_check(
+            db, analysis_id, concept_code, check_id, payload.answer_index
+        )
+    except analyses.CheckNotFound as exc:
+        raise HTTPException(
+            status_code=404,
+            detail="That check no longer exists. Request a new one.",
+        ) from exc
+
+
+@router.post(
     "/{analysis_id}/concepts/{concept_code}/progress",
     response_model=AnalysisOut,
-    summary="Advance or rewind a concept's maturity toward its target",
+    summary="Advance (with a passed check) or rewind a concept's maturity",
 )
 def advance_concept(
     analysis_id: int,
@@ -73,10 +125,32 @@ def advance_concept(
     db: DbSession,
 ) -> AnalysisOut:
     try:
-        analysis = analyses.advance_concept(db, analysis_id, concept_code, payload.delta)
+        analysis = analyses.advance_concept(
+            db,
+            analysis_id,
+            concept_code,
+            payload.delta,
+            check_id=payload.check_id,
+            answer_index=payload.answer_index,
+        )
     except analyses.AnalysisNotFound as exc:
         raise HTTPException(status_code=404, detail=f"Analysis {analysis_id} not found") from exc
     except analyses.ConceptNotFound as exc:
         raise HTTPException(status_code=404, detail=f"Concept {concept_code} not found") from exc
+    except analyses.CheckRequired as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="Pass the lesson check before moving progress forward.",
+        ) from exc
+    except analyses.CheckNotFound as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="That check has expired. Request a new check and try again.",
+        ) from exc
+    except analyses.CheckFailed as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="That answer is not correct. Pass the check to move forward.",
+        ) from exc
 
     return analyses.to_out(analysis)

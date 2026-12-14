@@ -4,15 +4,20 @@ import { ApiError, getSkills } from '../api/client'
 import type { LoadStatus } from '../types/health'
 import type { Skill } from '../types/skill'
 
-export function useSkills() {
-  const skills = ref<Skill[]>([])
-  const status = ref<LoadStatus>('loading')
-  const error = ref('')
+// The catalog is static and shared by every route. Keeping it at module level
+// means stepping back and forth between routes does not refetch 100 skills.
+const skills = ref<Skill[]>([])
+const status = ref<LoadStatus>('loading')
+const error = ref('')
+let inFlight: Promise<void> | null = null
 
-  async function load(): Promise<void> {
-    status.value = 'loading'
-    error.value = ''
+async function load(): Promise<void> {
+  if (inFlight) return inFlight
 
+  status.value = 'loading'
+  error.value = ''
+
+  const pending = (async () => {
     try {
       const response = await getSkills()
       skills.value = response.items
@@ -20,10 +25,19 @@ export function useSkills() {
     } catch (cause) {
       error.value = messageFor(cause)
       status.value = 'error'
+    } finally {
+      inFlight = null
     }
-  }
+  })()
 
-  onMounted(load)
+  inFlight = pending
+  return pending
+}
+
+export function useSkills() {
+  onMounted(() => {
+    if (status.value !== 'ready') void load()
+  })
 
   return { skills, status, error, load }
 }

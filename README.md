@@ -9,7 +9,8 @@ Terraform concept, sets a measurable starting maturity, and shows the remaining
 climb as a dots-and-line journey. Each concept comes with a bridge card: the shared
 idea, an anchor in your own stack, and where the analogy breaks. An agent
 personalizes the card and writes a check, with a curated fallback when the LLM is
-unavailable.
+unavailable. A lesson only moves forward after that check is answered correctly —
+the API stores the answer, so progress cannot be clicked through.
 
 **Built with:** Python 3.12 + FastAPI + SQLite, and Vue 3 + Vite + TypeScript.
 The declared build stack is Python; Vue is the UI.

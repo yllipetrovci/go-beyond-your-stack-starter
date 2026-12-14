@@ -1,64 +1,41 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 
 import { useHealth } from './composables/useHealth'
-import { loadJson, saveJson } from './lib/storage'
-import type { ProfilePayload } from './types/profile'
-import IntakeView from './views/IntakeView.vue'
-import JourneyView from './views/JourneyView.vue'
+import { ANALYSIS_KEY } from './composables/useProfileDraft'
+import { loadJson } from './lib/storage'
 
-type Screen = 'intake' | 'journey'
-
-const ANALYSIS_KEY = 'bridgeform.analysisId'
-const REQUEST_KEY = 'bridgeform.analysisRequest'
-
-const savedId = ref<number | null>(loadJson<number | null>(ANALYSIS_KEY, null))
-const screen = ref<Screen>('intake')
-const analysisId = ref<number>(savedId.value ?? 0)
-
+const route = useRoute()
 const { health, status, error, load } = useHealth()
 
-function onAnalyzed(result: { analysisId: number; request: ProfilePayload }): void {
-  analysisId.value = result.analysisId
-  savedId.value = result.analysisId
-  saveJson(ANALYSIS_KEY, result.analysisId)
-  saveJson(REQUEST_KEY, result.request)
-  screen.value = 'journey'
-  window.scrollTo({ top: 0 })
-}
-
-function resume(): void {
-  if (savedId.value === null) return
-  analysisId.value = savedId.value
-  screen.value = 'journey'
-  window.scrollTo({ top: 0 })
-}
-
-function backToIntake(): void {
-  screen.value = 'intake'
-  window.scrollTo({ top: 0 })
-}
+// Re-read on every navigation, so a freshly built analysis shows up at once
+// and the pill disappears while the journey itself is open.
+const savedId = computed(() => {
+  if (route.name === 'journey') return null
+  return loadJson<number | null>(ANALYSIS_KEY, null)
+})
 </script>
 
 <template>
   <div class="shell">
     <header class="topbar">
-      <button class="brand" aria-label="Bridgeform home" @click="backToIntake">
+      <RouterLink class="brand" to="/experience" aria-label="Bridgeform home">
         <span class="mark">B</span>
         <span class="wordmark">Bridgeform</span>
-      </button>
+      </RouterLink>
 
       <p class="tagline">Terraform, in the stack you already know.</p>
 
       <div class="status">
-        <button
-          v-if="screen === 'intake' && savedId"
-          class="pill accent resume"
-          @click="resume"
-        >
+        <RouterLink v-if="savedId" class="pill accent resume" to="/journey">
           Resume last journey →
-        </button>
-        <span v-if="status === 'ready' && health" class="pill" :class="{ accent: health.llm === 'configured' }">
+        </RouterLink>
+        <span
+          v-if="status === 'ready' && health"
+          class="pill"
+          :class="{ accent: health.llm === 'configured' }"
+        >
           <span class="dot" :class="health.llm === 'configured' ? 'ok' : 'idle'"></span>
           API connected · agent {{ health.llm === 'configured' ? 'ready' : 'offline' }}
         </span>
@@ -74,13 +51,7 @@ function backToIntake(): void {
     </header>
 
     <main class="content">
-      <IntakeView v-if="screen === 'intake'" @analyzed="onAnalyzed" />
-      <JourneyView
-        v-else
-        :key="analysisId"
-        :analysis-id="analysisId"
-        @edit="backToIntake"
-      />
+      <RouterView />
     </main>
 
     <footer class="foot">
@@ -122,6 +93,7 @@ function backToIntake(): void {
   font-size: 16px;
   font-weight: 800;
   letter-spacing: -0.02em;
+  text-decoration: none;
 }
 
 .mark {
@@ -130,8 +102,8 @@ function backToIntake(): void {
   height: 28px;
   place-items: center;
   border-radius: 9px;
-  background: linear-gradient(135deg, var(--accent), #2f9e8f);
-  color: #f7fffd;
+  background: linear-gradient(135deg, var(--accent), #38BDF8);
+  color: #FFFFFF;
   font-family: var(--serif);
   font-size: 16px;
   font-weight: 700;

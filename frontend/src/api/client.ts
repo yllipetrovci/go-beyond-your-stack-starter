@@ -1,5 +1,11 @@
-import type { Analysis, ConceptPatch } from '../types/analysis'
-import type { AgentBridge, AgentQuiz } from '../types/agent'
+import type {
+  Analysis,
+  ConceptCheck,
+  ConceptCheckAnswer,
+  ConceptPatch,
+  LessonCheckPass,
+} from '../types/analysis'
+import type { AgentBridge, AgentQuiz, AgentTracks, AgentChat, ChatSession } from '../types/agent'
 import type { BridgeList, ConceptBridge, StackList } from '../types/concept'
 import type { Health } from '../types/health'
 import type { ProfilePayload } from '../types/profile'
@@ -129,11 +135,39 @@ export function advanceConcept(
   analysisId: number,
   conceptCode: string,
   delta = 1,
+  pass?: LessonCheckPass,
 ): Promise<Analysis> {
+  const body: { delta: number; check_id?: string; answer_index?: number } = { delta }
+  if (pass) {
+    body.check_id = pass.checkId
+    body.answer_index = pass.answerIndex
+  }
   return request<Analysis>(`/api/analyses/${analysisId}/concepts/${conceptCode}/progress`, {
     method: 'POST',
-    body: JSON.stringify({ delta }),
+    body: JSON.stringify(body),
   })
+}
+
+export function createConceptCheck(
+  analysisId: number,
+  conceptCode: string,
+): Promise<ConceptCheck> {
+  return request<ConceptCheck>(
+    `/api/analyses/${analysisId}/concepts/${encodeURIComponent(conceptCode)}/check`,
+    { method: 'POST' },
+  )
+}
+
+export function answerConceptCheck(
+  analysisId: number,
+  conceptCode: string,
+  checkId: string,
+  answerIndex: number,
+): Promise<ConceptCheckAnswer> {
+  return request<ConceptCheckAnswer>(
+    `/api/analyses/${analysisId}/concepts/${encodeURIComponent(conceptCode)}/check/${encodeURIComponent(checkId)}/answer`,
+    { method: 'POST', body: JSON.stringify({ answer_index: answerIndex }) },
+  )
 }
 
 export function getStacks(): Promise<StackList> {
@@ -166,4 +200,60 @@ export function agentQuiz(conceptCode: string, stackId: string): Promise<AgentQu
     method: 'POST',
     body: JSON.stringify({ concept_code: conceptCode, stack_id: stackId }),
   })
+}
+
+export function agentTracks(
+  goalId: string,
+  goalTitle: string,
+  stackId: string,
+  notes = '',
+): Promise<AgentTracks> {
+  return request<AgentTracks>('/api/agent/tracks', {
+    method: 'POST',
+    body: JSON.stringify({ goal_id: goalId, goal_title: goalTitle, stack_id: stackId, notes }),
+  })
+}
+
+export interface AgentChatSend {
+  analysisId: number
+  message: string
+  conceptCode?: string
+  conversationId?: string
+}
+
+export function agentChat(payload: AgentChatSend): Promise<AgentChat> {
+  const body: Record<string, unknown> = {
+    analysis_id: payload.analysisId,
+    message: payload.message,
+  }
+  if (payload.conceptCode) body.concept_code = payload.conceptCode
+  if (payload.conversationId) body.conversation_id = payload.conversationId
+  return request<AgentChat>('/api/agent/chat', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export function resumeConversation(conversationId: string): Promise<AgentChat> {
+  return request<AgentChat>(
+    `/api/agent/conversations/${encodeURIComponent(conversationId)}`,
+  )
+}
+
+export function listConversations(
+  analysisId: number,
+  conceptCode?: string,
+): Promise<{ conversations: ChatSession[] }> {
+  const params = new URLSearchParams({ analysis_id: String(analysisId) })
+  if (conceptCode) params.set('concept_code', conceptCode)
+  return request<{ conversations: ChatSession[] }>(
+    `/api/agent/conversations?${params.toString()}`,
+  )
+}
+
+export function deleteConversation(conversationId: string): Promise<{ removed: boolean }> {
+  return request<{ removed: boolean }>(
+    `/api/agent/conversations/${encodeURIComponent(conversationId)}`,
+    { method: 'DELETE' },
+  )
 }

@@ -1,24 +1,29 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
-import { ApiError, agentExplain, agentQuiz, getBridge } from '../api/client'
-import type { AgentBridge, AgentMode, Quiz } from '../types/agent'
-import type { AnalysisConcept } from '../types/analysis'
+import { advanceConcept, ApiError, agentExplain, getBridge } from '../api/client'
+import type { AgentBridge } from '../types/agent'
+import type { Analysis, AnalysisConcept, LessonCheckPass } from '../types/analysis'
 import { maturityLabel } from '../types/analysis'
 import type { ConceptBridge } from '../types/concept'
+import { trackTitle } from '../lib/lessons'
+import LessonCheck from './journey/LessonCheck.vue'
 import MaturityRing from './MaturityRing.vue'
 
 const props = defineProps<{
   concept: AnalysisConcept | null
+  analysisId: number
   stackId: string
   stackLabel: string
   learnerNotes: string
   open: boolean
+  locked?: boolean
 }>()
 
 const emit = defineEmits<{
   close: []
-  advance: [delta: number]
+  advanced: [payload: { analysis: Analysis; message: string }]
+  ask: [concept: AnalysisConcept]
 }>()
 
 type Tab = 'bridge' | 'boundary' | 'check'
@@ -32,11 +37,10 @@ const agent = ref<AgentBridge | null>(null)
 const agentLoading = ref(false)
 const agentError = ref('')
 
-const quiz = ref<Quiz | null>(null)
-const quizMode = ref<AgentMode | null>(null)
-const quizLoading = ref(false)
-const quizError = ref('')
-const selected = ref<number | null>(null)
+const pass = ref<LessonCheckPass | null>(null)
+const advancing = ref(false)
+const advanceError = ref('')
+const checkRound = ref(0)
 
 const progressPercent = computed(() =>
   props.concept ? Math.round(props.concept.progress * 100) : 0,
@@ -44,20 +48,16 @@ const progressPercent = computed(() =>
 const canAdvance = computed(
   () => props.concept !== null && props.concept.current_maturity < props.concept.target_maturity,
 )
-const modeLabel = computed(() => {
-  if (quizMode.value === 'llm') return 'Agent-written check'
-  if (quizMode.value === 'fallback') return 'Curated check · agent offline'
-  return 'Check'
-})
+const canMark = computed(() => canAdvance.value && !props.locked && pass.value !== null)
 
 watch(
   () => props.concept?.code,
   (code) => {
     if (!code) return
     tab.value = 'bridge'
-    selected.value = null
+    pass.value = null
+    advanceError.value = ''
     void loadBridge(code)
-    void loadQuiz(code)
     agent.value = null
     agentError.value = ''
   },
@@ -83,34 +83,12 @@ async function loadBridge(code: string): Promise<void> {
   }
 }
 
-async function loadQuiz(code: string): Promise<void> {
-  quizLoading.value = true
-  quizError.value = ''
-  quiz.value = null
-  quizMode.value = null
-  try {
-    const response = await agentQuiz(code, props.stackId)
-    quiz.value = response.quiz
-    quizMode.value = response.mode
-  } catch (cause) {
-    quizError.value = messageFor(cause)
-  } finally {
-    quizLoading.value = false
-  }
-}
-
 async function askAgent(): Promise<void> {
   if (!props.concept || agentLoading.value) return
   agentLoading.value = true
   agentError.value = ''
   try {
-    const response = await agentExplain(props.concept.code, props.stackId, props.learnerNotes)
-    agent.value = response
-    if (response.quiz) {
-      quiz.value = response.quiz
-      quizMode.value = response.mode
-      selected.value = null
-    }
+    agent.value = await agentExplain(props.concept.code, props.stackId, props.learnerNotes)
   } catch (cause) {
     agentError.value = messageFor(cause)
   } finally {
@@ -118,9 +96,39 @@ async function askAgent(): Promise<void> {
   }
 }
 
-function answer(index: number): void {
-  if (selected.value !== null) return
-  selected.value = index
+function onPassed(result: LessonCheckPass): void {
+  pass.value = result
+  advanceError.value = ''
+}
+
+async function advance(delta: number): Promise<void> {
+  const concept = props.concept
+  if (!concept || advancing.value) return
+  if (delta > 0 && !canMark.value) return
+
+  advancing.value = true
+  advanceError.value = ''
+  try {
+    const updated = await advanceConcept(
+      props.analysisId,
+      concept.code,
+      delta,
+      delta > 0 ? (pass.value ?? undefined) : undefined,
+    )
+    const message =
+      delta > 0
+        ? `${concept.title} moved to ${maturityLabel(
+            Math.min(concept.current_maturity + delta, concept.target_maturity),
+          )}.`
+        : `${concept.title} stepped back.`
+    pass.value = null
+    checkRound.value += 1
+    emit('advanced', { analysis: updated, message })
+  } catch (cause) {
+    advanceError.value = messageFor(cause)
+  } finally {
+    advancing.value = false
+  }
 }
 
 function messageFor(cause: unknown): string {
@@ -136,7 +144,7 @@ function messageFor(cause: unknown): string {
         <template v-if="concept">
           <header class="panel-head">
             <div>
-              <p class="eyebrow">{{ concept.code }} · {{ concept.domain }}</p>
+              <p class="eyebrow">{{ concept.code }} · {{ trackTitle(concept.track) }}</p>
               <h2 class="display">{{ concept.title }}</h2>
             </div>
             <button class="close" aria-label="Close" @click="emit('close')">×</button>
@@ -151,21 +159,23 @@ function messageFor(cause: unknown): string {
             </div>
           </div>
 
-          <nav class="tabs" role="tablist" aria-label="Bridge sections">
+          <nav class="steps" aria-label="Lesson steps">
             <button
-              v-for="item in [
-                { key: 'bridge', label: 'The bridge' },
-                { key: 'boundary', label: 'Where it breaks' },
-                { key: 'check', label: 'Check' },
+              v-for="(item, i) in [
+                { key: 'bridge', n: 1, label: 'Learn' },
+                { key: 'boundary', n: 2, label: 'Boundary' },
+                { key: 'check', n: 3, label: 'Check' },
               ] as const"
               :key="item.key"
-              role="tab"
-              :aria-selected="tab === item.key"
-              :class="{ on: tab === item.key }"
+              class="step"
+              :class="{ on: tab === item.key, done: (item.key === 'bridge' && (tab === 'boundary' || tab === 'check')) || (item.key === 'boundary' && tab === 'check') || (item.key === 'check' && pass) }"
+              :aria-current="tab === item.key ? 'step' : undefined"
               @click="tab = item.key"
             >
+              <span class="snum" aria-hidden="true">{{ (item.key === 'check' && pass) ? '✓' : item.n }}</span>
               {{ item.label }}
             </button>
+            <span class="steps-note" aria-hidden="true">pass the check to unlock progress</span>
           </nav>
 
           <div class="body">
@@ -179,7 +189,7 @@ function messageFor(cause: unknown): string {
             </div>
 
             <template v-else-if="bridge">
-              <section v-if="tab === 'bridge'" class="section">
+              <section v-show="tab === 'bridge'" class="section">
                 <p class="idea">{{ bridge.idea }}</p>
 
                 <div v-if="bridge.anchor" class="anchor">
@@ -212,9 +222,12 @@ function messageFor(cause: unknown): string {
                 <button class="btn agent-btn" :disabled="agentLoading" @click="askAgent">
                   {{ agentLoading ? 'Thinking…' : '✦ Personalize with the agent' }}
                 </button>
+                <button class="btn ghost agent-btn" @click="emit('ask', concept)">
+                  ✦ Ask about this lesson
+                </button>
               </section>
 
-              <section v-else-if="tab === 'boundary'" class="section">
+              <section v-show="tab === 'boundary'" class="section">
                 <div class="boundary">
                   <p class="eyebrow">Where the analogy stops</p>
                   <p>{{ bridge.boundary }}</p>
@@ -225,53 +238,75 @@ function messageFor(cause: unknown): string {
                 </p>
               </section>
 
-              <section v-else class="section">
-                <p class="eyebrow">{{ modeLabel }}</p>
-                <div v-if="quizLoading" class="skeleton">
-                  <span></span><span></span><span></span>
-                </div>
-                <div v-else-if="quizError" class="inline-error" role="alert">
-                  <p>{{ quizError }}</p>
-                  <button class="btn" @click="concept && loadQuiz(concept.code)">Retry</button>
-                </div>
-                <template v-else-if="quiz">
-                  <p class="question">{{ quiz.question }}</p>
-                  <div class="options">
-                    <button
-                      v-for="(option, index) in quiz.options"
-                      :key="option"
-                      class="option"
-                      :class="{
-                        correct: selected !== null && index === quiz.answer,
-                        wrong: selected !== null && index === selected && index !== quiz.answer,
-                      }"
-                      :disabled="selected !== null"
-                      @click="answer(index)"
-                    >
-                      <span class="letter">{{ String.fromCharCode(65 + index) }}</span>
-                      {{ option }}
-                    </button>
-                  </div>
-                  <p v-if="selected !== null" class="feedback" role="status">
-                    <b>{{ selected === quiz.answer ? 'Nailed it.' : 'Not quite.' }}</b>
-                    {{ quiz.explanation }}
-                  </p>
-                </template>
+              <section v-show="tab === 'check'" class="section">
+                <LessonCheck
+                  :key="`${concept.code}-${checkRound}`"
+                  :analysis-id="analysisId"
+                  :concept-code="concept.code"
+                  @passed="onPassed"
+                />
               </section>
             </template>
           </div>
 
           <footer class="panel-foot">
-            <button class="btn ghost" :disabled="!canAdvance" @click="emit('advance', concept.target_maturity - concept.current_maturity)">
-              I already know this
-            </button>
-            <div class="advance">
-              <button class="btn ghost" :disabled="concept.current_maturity <= concept.start_maturity" @click="emit('advance', -1)">
-                −
+            <ol class="mini-steps" aria-label="Progress through this lesson">
+              <li :class="{ on: tab === 'bridge' }">Learn</li>
+              <li :class="{ on: tab === 'boundary' }">Boundary</li>
+              <li :class="{ on: tab === 'check', done: !!pass }">Check{{ pass ? ' ✓' : '' }}</li>
+            </ol>
+            <div class="gate">
+              <p v-if="locked" class="gate-note">Locked — finish the prerequisite lessons first. You can read, but progress stays locked.</p>
+              <p v-else-if="!canAdvance" class="gate-note">Mastered — review anything, or continue with the next lesson.</p>
+              <p v-else-if="pass" class="gate-note ok">Check passed — continue to bank this lesson.</p>
+              <p v-else-if="tab !== 'check'" class="gate-note">Step {{ tab === 'bridge' ? 1 : 2 }} of 3 — keep going, the check unlocks progress.</p>
+              <p v-else class="gate-note">Step 3 of 3 — answer correctly to unlock progress.</p>
+              <p v-if="advanceError" class="gate-error" role="alert">{{ advanceError }}</p>
+            </div>
+
+            <div class="actions">
+              <button
+                v-if="tab === 'bridge'"
+                class="btn primary wide"
+                @click="tab = 'boundary'"
+              >
+                Next: where it breaks →
               </button>
-              <button class="btn primary" :disabled="!canAdvance" @click="emit('advance', 1)">
-                Mark progress +1
+              <button
+                v-else-if="tab === 'boundary'"
+                class="btn primary wide"
+                :disabled="locked"
+                @click="tab = 'check'"
+              >
+                Start the check →
               </button>
+              <template v-else>
+                <button
+                  class="btn ghost"
+                  :disabled="!canMark || advancing"
+                  title="Only after passing the check"
+                  @click="advance(concept.target_maturity - concept.current_maturity)"
+                >
+                  I already know this
+                </button>
+                <div class="advance">
+                  <button
+                    class="btn ghost"
+                    :disabled="advancing || concept.current_maturity <= concept.start_maturity"
+                    aria-label="Step back one level"
+                    @click="advance(-1)"
+                  >
+                    −
+                  </button>
+                  <button
+                    class="btn primary"
+                    :disabled="!canMark || advancing"
+                    @click="advance(1)"
+                  >
+                    {{ advancing ? 'Saving…' : pass ? 'Complete lesson +1' : 'Pass the check first' }}
+                  </button>
+                </div>
+              </template>
             </div>
           </footer>
         </template>
@@ -296,6 +331,7 @@ function messageFor(cause: unknown): string {
   flex-direction: column;
   width: min(560px, 100%);
   height: 100%;
+  height: 100dvh;
   background: var(--paper);
   border-left: 1px solid var(--line);
   box-shadow: -20px 0 60px -30px rgb(36 31 24 / 50%);
@@ -354,30 +390,101 @@ function messageFor(cause: unknown): string {
   font-size: 11px;
 }
 
-.tabs {
+.steps {
   display: flex;
-  gap: 4px;
-  padding: 10px 20px 0;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 20px 0;
   border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
 }
 
-.tabs button {
-  padding: 8px 12px;
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px 9px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--muted);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-.tabs button.on {
+.step.on {
   border-bottom-color: var(--accent);
   color: var(--ink);
 }
 
+.snum {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--paper-2);
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.step.on .snum {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.step.done .snum {
+  border-color: #BBF7D0;
+  background: var(--done-soft);
+  color: var(--done);
+}
+
+.steps-note {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mini-steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mini-steps li {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+}
+
+.mini-steps li.on {
+  color: var(--accent-ink);
+  border-color: #BFDBFE;
+  background: var(--accent-soft);
+}
+
+.mini-steps li.done {
+  color: var(--done);
+  border-color: #BBF7D0;
+  background: var(--done-soft);
+}
+
 .body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 22px 24px;
 }
@@ -416,8 +523,8 @@ function messageFor(cause: unknown): string {
   padding: 12px;
   overflow-x: auto;
   border-radius: 8px;
-  background: #22302c;
-  color: #d8f3ea;
+  background: #0F172A;
+  color: #E2E8F0;
   font-family: var(--mono);
   font-size: 12px;
   line-height: 1.55;
@@ -442,7 +549,7 @@ function messageFor(cause: unknown): string {
   display: grid;
   gap: 6px;
   padding: 12px 14px;
-  border: 1px solid #b6dcd4;
+  border: 1px solid #BFDBFE;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   font-size: 13px;
@@ -453,7 +560,7 @@ function messageFor(cause: unknown): string {
 }
 
 .agent-note.fallback {
-  border-color: #ebcfa3;
+  border-color: #FDE68A;
   background: var(--brush-soft);
   color: var(--brush);
   display: flex;
@@ -472,12 +579,12 @@ function messageFor(cause: unknown): string {
   padding: 16px;
   border-radius: var(--radius-sm);
   background: var(--brush-soft);
-  border: 1px solid #ebcfa3;
+  border: 1px solid #FDE68A;
 }
 
 .boundary p:last-child {
   margin: 0;
-  color: #6b3d09;
+  color: #92400e;
   font-size: 14px;
 }
 
@@ -487,90 +594,68 @@ function messageFor(cause: unknown): string {
   font-size: 12.5px;
 }
 
-.question {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.options {
-  display: grid;
-  gap: 8px;
-}
-
-.option {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 11px 13px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--paper);
-  text-align: left;
-  font-size: 13px;
-  transition: border-color 150ms ease-out, background 150ms ease-out;
-}
-
-.option:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-
-.option:disabled {
-  cursor: default;
-}
-
-.option.correct {
-  border-color: var(--done);
-  background: var(--done-soft);
-}
-
-.option.wrong {
-  border-color: var(--danger);
-  background: #fbe4e2;
-}
-
-.letter {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-  border-radius: 50%;
-  background: var(--paper-2);
-  border: 1px solid var(--line);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.feedback {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--paper-2);
-  border: 1px solid var(--line);
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.feedback b {
-  color: var(--ink);
-}
-
 .panel-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+  display: grid;
+  gap: 10px;
   padding: 14px 20px;
   border-top: 1px solid var(--line);
   background: var(--paper-2);
 }
 
+.gate {
+  display: grid;
+  gap: 4px;
+}
+
+.gate-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.gate-note.ok {
+  color: var(--done);
+  font-weight: 600;
+}
+
+.gate-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 11.5px;
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
 .advance {
   display: flex;
   gap: 6px;
+}
+
+@media (max-width: 560px) {
+  .panel-foot {
+    padding: 12px 16px;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .actions > .btn {
+    width: 100%;
+  }
+
+  .advance {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    order: -1;
+  }
 }
 
 .skeleton {
@@ -598,10 +683,10 @@ function messageFor(cause: unknown): string {
   display: grid;
   gap: 8px;
   padding: 14px;
-  border: 1px solid #e7b6b2;
+  border: 1px solid #FECACA;
   border-radius: var(--radius-sm);
-  background: #fbe4e2;
-  color: #7f1d1d;
+  background: #FEF2F2;
+  color: #991B1B;
   font-size: 13px;
 }
 

@@ -32,6 +32,20 @@ def by_code(analysis: dict) -> dict[str, dict]:
     return {concept["code"]: concept for concept in analysis["concepts"]}
 
 
+def pass_check(client: TestClient, analysis_id: int, code: str) -> tuple[str, int]:
+    """Create a lesson check and find the option the server marks correct."""
+    check = client.post(f"/api/analyses/{analysis_id}/concepts/{code}/check")
+    assert check.status_code == 201, check.text
+    check_body = check.json()
+    url = f"/api/analyses/{analysis_id}/concepts/{code}/check/{check_body['id']}/answer"
+    for index in range(len(check_body["options"])):
+        answer = client.post(url, json={"answer_index": index})
+        assert answer.status_code == 200, answer.text
+        if answer.json()["correct"]:
+            return check_body["id"], index
+    raise AssertionError("the check has no correct option")
+
+
 def test_stacks_and_bridge_are_available(client: TestClient) -> None:
     stacks = client.get("/api/stacks").json()["items"]
     assert {stack["id"] for stack in stacks} == {
@@ -84,10 +98,11 @@ def test_progress_advances_maturity_and_survives_reload(client: TestClient) -> N
     analysis = create_analysis(client, create_profile(client))
     concept = by_code(analysis)["TF-06"]
     before = analysis["summary"]["current_maturity"]
+    check_id, answer = pass_check(client, analysis["id"], "TF-06")
 
     response = client.post(
         f"/api/analyses/{analysis['id']}/concepts/TF-06/progress",
-        json={"delta": 1},
+        json={"delta": 1, "check_id": check_id, "answer_index": answer},
     )
     assert response.status_code == 200, response.text
     updated = response.json()
@@ -102,17 +117,68 @@ def test_progress_advances_maturity_and_survives_reload(client: TestClient) -> N
     assert by_code(reloaded)["TF-06"]["current_maturity"] == changed["current_maturity"]
 
 
+def test_progress_requires_a_passed_check(client: TestClient) -> None:
+    analysis = create_analysis(client, create_profile(client))
+    before = by_code(analysis)["TF-06"]["current_maturity"]
+
+    missing = client.post(
+        f"/api/analyses/{analysis['id']}/concepts/TF-06/progress",
+        json={"delta": 1},
+    )
+    assert missing.status_code == 422
+    assert "check" in missing.json()["detail"].lower()
+
+    check_id, answer = pass_check(client, analysis["id"], "TF-06")
+    wrong = (answer + 1) % 4
+    failed = client.post(
+        f"/api/analyses/{analysis['id']}/concepts/TF-06/progress",
+        json={"delta": 1, "check_id": check_id, "answer_index": wrong},
+    )
+    assert failed.status_code == 422
+    assert "correct" in failed.json()["detail"].lower()
+
+    after = by_code(client.get(f"/api/analyses/{analysis['id']}").json())["TF-06"]
+    assert after["current_maturity"] == before
+
+
 def test_progress_is_clamped_to_target(client: TestClient) -> None:
     analysis = create_analysis(client, create_profile(client))
+    check_id, answer = pass_check(client, analysis["id"], "TF-14")
     response = client.post(
         f"/api/analyses/{analysis['id']}/concepts/TF-14/progress",
-        json={"delta": 5},
+        json={"delta": 5, "check_id": check_id, "answer_index": answer},
     )
     assert response.status_code == 200
     concept = by_code(response.json())["TF-14"]
     assert concept["current_maturity"] == concept["target_maturity"]
     assert concept["status"] == "skip"
     assert concept["progress"] == 1
+
+
+def test_rewind_needs_no_check(client: TestClient) -> None:
+    analysis = create_analysis(client, create_profile(client))
+    check_id, answer = pass_check(client, analysis["id"], "TF-02")
+    advanced = client.post(
+        f"/api/analyses/{analysis['id']}/concepts/TF-02/progress",
+        json={"delta": 1, "check_id": check_id, "answer_index": answer},
+    ).json()
+    moved = by_code(advanced)["TF-02"]["current_maturity"]
+
+    rewound = client.post(
+        f"/api/analyses/{analysis['id']}/concepts/TF-02/progress",
+        json={"delta": -1},
+    )
+    assert rewound.status_code == 200
+    assert by_code(rewound.json())["TF-02"]["current_maturity"] < moved
+
+
+def test_check_answer_endpoint_rejects_unknown_check(client: TestClient) -> None:
+    analysis = create_analysis(client, create_profile(client))
+    response = client.post(
+        f"/api/analyses/{analysis['id']}/concepts/TF-06/check/nope/answer",
+        json={"answer_index": 0},
+    )
+    assert response.status_code == 404
 
 
 def test_unknown_background_is_rejected(client: TestClient) -> None:
@@ -141,9 +207,49 @@ def test_agent_falls_back_to_curated_bridge(client: TestClient) -> None:
     assert body["quiz"]["options"][body["quiz"]["answer"]]
 
 
+def test_agent_tracks_orders_tracks_per_goal(client: TestClient) -> None:
+    for goal_id in ["aws-foundations", "interview", "migrate", "custom", "something-unknown"]:
+        response = client.post(
+            "/api/agent/tracks",
+            json={"goal_id": goal_id, "goal_title": "Whatever", "stack_id": "typescript"},
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["mode"] == "fallback"  # mocked until the LLM is wired up
+        ordered = [item["track"] for item in sorted(body["tracks"], key=lambda t: t["priority"])]
+        assert sorted(ordered) == ["cost", "foundations", "scale", "security"]
+        assert ordered[0] == "foundations"
+        assert all(item["reason"] for item in body["tracks"])
+
+
+def test_agent_tracks_reorders_for_interview_and_migrate(client: TestClient) -> None:
+    interview = client.post(
+        "/api/agent/tracks",
+        json={"goal_id": "interview", "stack_id": "typescript"},
+    ).json()
+    migrate = client.post(
+        "/api/agent/tracks",
+        json={"goal_id": "migrate", "stack_id": "typescript"},
+    ).json()
+    def by_priority(body: dict) -> list[str]:
+        return [t["track"] for t in sorted(body["tracks"], key=lambda t: t["priority"])]
+
+    assert by_priority(interview).index("cost") < by_priority(interview).index("scale")
+    assert by_priority(migrate).index("cost") < by_priority(migrate).index("security")
+
+
+def test_agent_tracks_rejects_unknown_stack(client: TestClient) -> None:
+    response = client.post(
+        "/api/agent/tracks",
+        json={"goal_id": "interview", "stack_id": "cobol"},
+    )
+    assert response.status_code == 422
+
+
 def test_openapi_lists_new_capabilities(client: TestClient) -> None:
     spec = client.get("/openapi.json").json()
     assert "/api/stacks" in spec["paths"]
     assert "/api/concepts/{concept_code}/bridge" in spec["paths"]
     assert "/api/analyses/{analysis_id}/concepts/{concept_code}/progress" in spec["paths"]
+    assert "/api/analyses/{analysis_id}/concepts/{concept_code}/check" in spec["paths"]
     assert "/api/agent/explain" in spec["paths"]
