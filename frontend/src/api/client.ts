@@ -234,6 +234,111 @@ export function agentChat(payload: AgentChatSend): Promise<AgentChat> {
   })
 }
 
+export interface AgentChatStreamEvents {
+  onStatus?: (message: string) => void
+  onMeta?: (meta: {
+    mode: AgentChat['mode']
+    conversation_id: string
+    diagram: AgentChat['diagram']
+    quiz: AgentChat['quiz']
+    followups: string[]
+  }) => void
+  onToken?: (text: string) => void
+  onDone?: (chat: AgentChat) => void
+}
+
+export async function agentChatStream(
+  payload: AgentChatSend,
+  events: AgentChatStreamEvents = {},
+  signal?: AbortSignal,
+): Promise<AgentChat> {
+  const body: Record<string, unknown> = {
+    analysis_id: payload.analysisId,
+    message: payload.message,
+  }
+  if (payload.conceptCode) body.concept_code = payload.conceptCode
+  if (payload.conversationId) body.conversation_id = payload.conversationId
+
+  const response = await fetch(`${baseUrl}/api/agent/chat/stream`, {
+    method: 'POST',
+    headers: { Accept: 'text/event-stream', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  })
+  if (!response.ok) throw new ApiError(await errorMessage(response), response.status)
+  if (!response.body) throw new ApiError('Streaming is not supported in this browser', 0)
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let reply = ''
+  let lastDone: AgentChat | null = null
+
+  const dispatch = (raw: string) => {
+    if (!raw.startsWith('data:')) return
+    const json = raw.slice(5).trim()
+    if (!json) return
+    let event: Record<string, unknown>
+    try {
+      event = JSON.parse(json) as Record<string, unknown>
+    } catch {
+      return
+    }
+    const type = event.type as string
+    if (type === 'status' && typeof event.message === 'string') events.onStatus?.(event.message)
+    else if (type === 'meta')
+      events.onMeta?.({
+        mode: (event.mode as AgentChat['mode']) ?? 'fallback',
+        conversation_id: String(event.conversation_id ?? ''),
+        diagram: (event.diagram as AgentChat['diagram']) ?? null,
+        quiz: (event.quiz as AgentChat['quiz']) ?? null,
+        followups: Array.isArray(event.followups) ? (event.followups as string[]) : [],
+      })
+    else if (type === 'token' && typeof event.text === 'string') {
+      reply += event.text as string
+      events.onToken?.(event.text as string)
+    } else if (type === 'done') {
+      lastDone = {
+        mode: (event.mode as AgentChat['mode']) ?? 'fallback',
+        conversation_id: String(event.conversation_id ?? ''),
+        reply: String(event.reply ?? reply),
+        diagram: (event.diagram as AgentChat['diagram']) ?? null,
+        quiz: (event.quiz as AgentChat['quiz']) ?? null,
+        suggested_followups: Array.isArray(event.followups)
+          ? (event.followups as string[])
+          : [],
+        compacted: Boolean(event.compacted),
+        history: Array.isArray(event.history) ? (event.history as AgentChat['history']) : [],
+        error: null,
+      }
+      events.onDone?.(lastDone)
+    } else if (type === 'error' && typeof event.message === 'string') {
+      throw new ApiError(event.message, 404)
+    }
+  }
+
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    let boundary = buffer.indexOf('\n\n')
+    while (boundary !== -1) {
+      const chunk = buffer.slice(0, boundary).trim()
+      buffer = buffer.slice(boundary + 2)
+      for (const line of chunk.split('\n')) if (line.trim()) dispatch(line.trim())
+      boundary = buffer.indexOf('\n\n')
+    }
+  }
+  buffer += decoder.decode()
+  for (const line of buffer.split('\n')) if (line.trim()) dispatch(line.trim())
+
+  if (!lastDone) {
+    // Provider closed the stream without a done frame — still return text.
+    throw new ApiError('Stream ended before the reply was complete', 502)
+  }
+  return lastDone
+}
+
 export function resumeConversation(conversationId: string): Promise<AgentChat> {
   return request<AgentChat>(
     `/api/agent/conversations/${encodeURIComponent(conversationId)}`,

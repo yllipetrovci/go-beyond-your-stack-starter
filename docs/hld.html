@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridgeform — HLD (High-Level Design)</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --ink:#0F172A; --muted:#475569; --faint:#94A3B8; --line:#E2E8F0;
+    --paper:#fff; --bg:#F1F5F9;
+  }
+  body { margin:0; font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); line-height:1.45; }
+  header { background:#0F172A; color:#fff; padding:28px 32px; }
+  header .eyebrow { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#93C5FD; font-weight:800; }
+  header h1 { margin:6px 0 6px; font-size:26px; letter-spacing:-.02em; }
+  header p { margin:0; color:#CBD5E1; font-size:13px; max-width:100ch; }
+  header code { background:#1E293B; padding:1px 6px; border-radius:6px; color:#FDE68A; font-size:12px; }
+  main { max-width:1180px; margin:0 auto; padding:24px 20px 48px; }
+  .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; align-items:center; }
+  .toolbar a, .toolbar button { font:inherit; font-size:12px; font-weight:700; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 12px; cursor:pointer; text-decoration:none; color:var(--ink); }
+  .toolbar .primary { background:#0F172A; color:#fff; border-color:#0F172A; }
+  .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+  .node { background:var(--paper); border:2px solid; border-radius:14px; padding:14px 14px 12px; box-shadow:0 12px 28px -18px rgb(15 23 42 / 35%); position:relative; }
+  .node .kicker { font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .node h3 { margin:4px 0 6px; font-size:14px; }
+  .node ul { margin:6px 0 0; padding-left:16px; font-size:12px; color:#334155; }
+  .node .shape { position:absolute; top:10px; right:10px; font-size:11px; background:#F8FAFC; border:1px solid var(--line); border-radius:999px; padding:1px 8px; color:var(--muted); }
+  .n-learner { border-color:#92400E; background:#FFFBEB; }
+  .n-frontend { border-color:#0E7490; background:#ECFEFF; }
+  .n-api { border-color:#166534; background:#F0FDF4; }
+  .n-agent { border-color:#6D28D9; background:#F5F3FF; }
+  .n-bridges { border-color:#B45309; background:#FFFBEB; }
+  .n-scoring { border-color:#B91C1C; background:#FEF2F2; }
+  .n-llm { border-color:#C2410C; background:#FFF7ED; }
+  .n-sqlite { border-color:#92400E; background:#FFFBEB; }
+  .n-json { border-color:#475569; background:#F8FAFC; }
+  .n-drawio { border-color:#64748B; background:#fff; }
+  .flows { margin-top:18px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .flow { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:12.5px; display:flex; gap:10px; align-items:flex-start; }
+  .flow b.num { flex:none; width:24px; height:24px; display:grid; place-items:center; border-radius:50%; background:#0F172A; color:#fff; font-size:11px; }
+  .flow code { font-family:Consolas,Menlo,monospace; font-size:11.5px; background:#F1F5F9; padding:1px 6px; border-radius:6px; }
+  .flow .from-to { font-weight:800; white-space:nowrap; }
+  .note-banner { margin-top:16px; background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; border-radius:10px; padding:11px 14px; font-size:12.5px; }
+  .legend { margin-top:12px; color:var(--muted); font-size:11.5px; text-align:center; }
+  .two-col { display:grid; grid-template-columns:1.2fr .8fr; gap:14px; margin-top:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .card h2 { font-size:13px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .card li { font-size:12.5px; margin-bottom:6px; }
+  .card ul { margin:0; padding-left:18px; }
+  @media (max-width:900px){ .grid{grid-template-columns:1fr 1fr;} .flows,.two-col{grid-template-columns:1fr;} }
+  @media (max-width:560px){ .grid{grid-template-columns:1fr;} }
+  @media print { header{ -webkit-print-color-adjust:exact; print-color-adjust:exact;} .toolbar{display:none;} body{background:#fff;} }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Bridgeform &middot; High-Level Design</div>
+  <h1>Terraform via transfer — Python + FastAPI + SQLite &middot; Vue 3 UI &middot; OpenAI-compatible agent with curated fallback</h1>
+  <p>Source of truth: <code>docs/hld.drawio</code> (open in diagrams.net). This page is a browser-friendly rendering of the same diagram for demo / screenshots / printing.</p>
+</header>
+<main>
+  <div class="toolbar">
+    <button class="primary" onclick="window.print()">Print / Save as PDF</button>
+    <a href="./agent-chat-sequence.html">Open agent-chat sequence →</a>
+    <a href="./hld.drawio" download>Download .drawio</a>
+    <a href="./concept.md">concept.md</a>
+  </div>
+
+  <div class="grid">
+    <div class="node n-learner"><span class="shape">actor</span><div class="kicker">Learner</div><h3>🧑 Docker / TS / Python / Java / C#</h3><ul><li>Pick background + goal</li><li>Describe experience (≤500 chars)</li><li>Answer checks, see next-up</li></ul></div>
+    <div class="node n-frontend"><span class="shape">display</span><div class="kicker">Frontend</div><h3>Vue 3 + Vite + TS</h3><ul><li><code>IntakeView</code> / <code>JourneyView</code></li><li><code>BridgePanel</code> + Agent Chat</li><li><code>JourneyLine</code> · <code>MaturityRing</code></li></ul></div>
+    <div class="node n-api"><span class="shape">hexagon · service</span><div class="kicker">Backend</div><h3>FastAPI</h3><ul><li><code>/profiles · /analyses · /concepts</code></li><li><code>/stacks · /agent/explain|quiz|chat</code></li><li>Vite proxies <code>/api → :8000</code></li></ul></div>
+    <div class="node n-agent"><span class="shape">parallelogram · pipeline</span><div class="kicker">Agent chat pipeline</div><h3><code>agent_chat.py</code></h3><ul><li>router → tools → responder</li><li>exact-match cache + compaction</li><li>one spec → SVG + <code>.drawio</code></li></ul></div>
+
+    <div class="node n-bridges"><span class="shape">note · knowledge</span><div class="kicker">Knowledge cards</div><h3>Bridge bank (<code>concepts.py</code>)</h3><ul><li>idea · per-stack anchor · boundary</li><li><code>agent.py</code>: personalize + quiz</li><li>curated = source of truth</li></ul></div>
+    <div class="node n-scoring"><span class="shape">rhombus · decision</span><div class="kicker">Deterministic scoring</div><h3><code>transfer × level → maturity</code></h3><ul><li>TF target 4 / AWS target 3</li><li><code>skip / brush-up / learn</code></li><li>LLM never changes numbers</li></ul></div>
+    <div class="node n-llm"><span class="shape">cloud · external</span><div class="kicker">LLM provider</div><h3>OpenAI-compatible</h3><ul><li><code>opencode.ai/inference/go/v1</code> · 8s timeout</li><li>schema-validated JSON · tool loop</li><li>ANY failure → <code>mode=fallback</code>, HTTP 200</li></ul></div>
+    <div class="node n-sqlite"><span class="shape">cylinder · database</span><div class="kicker">Persistence</div><h3>SQLite (<code>bridgeform.db</code>)</h3><ul><li><code>profiles · profile_skills · analyses</code></li><li><code>concept_scores (start/target/current)</code></li><li><code>conversations · turns · agent_cache</code></li></ul></div>
+
+    <div class="node n-json"><span class="shape">document · files</span><div class="kicker">Curated JSON (git)</div><h3>Content in repo</h3><ul><li><code>concepts.json</code> (23) · <code>bridges.json</code></li><li><code>transfer_rules.json</code> (107) · <code>stacks.json</code> (5)</li><li>fallback quizzes + track plans</li></ul></div>
+    <div class="node n-drawio"><span class="shape">component · tool</span><div class="kicker">Diagrams</div><h3>draw.io / diagrams.net</h3><ul><li>download <code>.drawio</code> from chat</li><li>editable VPC / lifecycle / IAM / state</li><li><code>mxfile</code> generated server-side</li></ul></div>
+    <div class="node" style="border-color:#0F172A"><span class="shape">flow</span><div class="kicker">How to read</div><h3>Numbered flows below</h3><ul><li>solid = live path</li><li>dashed = startup / fallback / download</li><li>see flow cards 1–10</li></ul></div>
+    <div class="node" style="border-color:#0F172A"><span class="shape">rule</span><div class="kicker">UI rule</div><h3>Degraded mode is honest</h3><ul><li>“Agent offline · curated” banner + retry</li><li>learning never blocks</li></ul></div>
+  </div>
+
+  <div class="flows">
+    <div class="flow"><b class="num">1</b><div><span class="from-to">Learner → Frontend</span><br>pick background, goal · <code>1. pick background, goal</code></div></div>
+    <div class="flow"><b class="num">2</b><div><span class="from-to">Frontend → API</span><br><code>REST /api/*</code> · profiles, analyses, concepts, progress</div></div>
+    <div class="flow"><b class="num">3</b><div><span class="from-to">API → Agent pipeline</span><br><code>POST /agent/chat</code> · router → tools → responder</div></div>
+    <div class="flow"><b class="num">4</b><div><span class="from-to">API → Scoring</span><br><code>scores maturity</code> · transfer × level → start/target/verdict</div></div>
+    <div class="flow"><b class="num">5</b><div><span class="from-to">API → Bridges</span><br><code>reads bridges</code> · idea / anchor / boundary per stack</div></div>
+    <div class="flow"><b class="num">6</b><div><span class="from-to">API ↔ SQLite</span><br><code>persist / load</code> · profiles, scores, conversations, cache</div></div>
+    <div class="flow"><b class="num">7</b><div><span class="from-to">JSON files → API (dashed)</span><br><code>loads at startup</code> · concepts, bridges, rules, stacks</div></div>
+    <div class="flow"><b class="num">8</b><div><span class="from-to">Agent pipeline → LLM</span><br><code>/chat/completions</code> · ≤3 tool loops, 8s timeout</div></div>
+    <div class="flow"><b class="num">9</b><div><span class="from-to">Agent pipeline → draw.io (dashed)</span><br><code>SVG + .drawio download</code> · one spec, two renderings</div></div>
+    <div class="flow"><b class="num">10</b><div><span class="from-to">LLM → Bridges (dashed)</span><br><code>curated fallback</code> · ANY error → curated bridge + quiz, HTTP 200</div></div>
+  </div>
+
+  <div class="note-banner">UI rule: <b>“Agent offline · curated”</b> banner + retry whenever <code>mode=fallback</code>. Learning never blocks — checks are deterministic and stored via <code>POST …/progress {delta}</code>.</div>
+
+  <div class="two-col">
+    <div class="card"><h2>Failure matrix (judged)</h2><ul><li>No key / unconfigured → baseline curated content.</li><li>Timeout (8s), 401/403, 429, 5xx, bad JSON, hallucinated concept → fallback + log, HTTP 200.</li><li>Quiz is practice-only; maturity moves only via progress endpoint.</li><li>Circuit-breaker + exact-match cache keep the demo fast.</li></ul></div>
+    <div class="card"><h2>Files</h2><ul><li><code>backend/app/api/*</code> — REST surface</li><li><code>backend/app/services/agent*.py</code> — pipeline</li><li><code>backend/data/*.json</code> — curated content</li><li><code>frontend/src/views/*</code> — intake / journey</li></ul></div>
+  </div>
+
+  <p class="legend">actor = person · display = UI · hexagon = service · parallelogram = pipeline · rhombus = decision · note = knowledge · cloud = external LLM · cylinder = database · document = files · component = external tool</p>
+</main>
+</body>
+</html>

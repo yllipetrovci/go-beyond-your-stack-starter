@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1169" height="660" viewBox="0 0 1169 660" font-family="Inter, Segoe UI, system-ui, sans-serif">
+<defs>
+  <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#334155"/></marker>
+  <marker id="arrD" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#64748B"/></marker>
+  <style>
+    .t{font-size:13px;font-weight:700;fill:#0F172A}
+    .s{font-size:11.5px;fill:#334155}
+    .k{font-size:10px;font-weight:800;letter-spacing:.06em;fill:#475569}
+    .e{font-size:11px;font-weight:700;fill:#0F172A}
+    .ed{font-size:11px;font-weight:700;fill:#475569}
+  </style>
+</defs>
+<rect x="0" y="0" width="1169" height="660" rx="12" fill="#F1F5F9"/>
+<text x="584" y="32" text-anchor="middle" font-size="17" font-weight="800" fill="#0F172A">Bridgeform HLD — Terraform via transfer (Python + FastAPI + SQLite · Vue 3 UI · agent with fallback)</text>
+
+<!-- Row 1 -->
+<g>
+  <rect x="20" y="60" width="135" height="130" rx="12" fill="#FFFBEB" stroke="#92400E" stroke-width="2"/>
+  <circle cx="87" cy="88" r="14" fill="#FDE68A" stroke="#92400E" stroke-width="2"/>
+  <text x="87" y="93" text-anchor="middle" font-size="16">🧑</text>
+  <text x="87" y="122" text-anchor="middle" class="t">Learner</text>
+  <text x="87" y="139" text-anchor="middle" class="s">Docker / TS / Py</text>
+  <text x="87" y="154" text-anchor="middle" class="s">Java / C#</text>
+  <text x="87" y="170" text-anchor="middle" class="k">actor</text>
+</g>
+<g>
+  <rect x="175" y="60" width="240" height="130" rx="12" fill="#ECFEFF" stroke="#0E7490" stroke-width="2"/>
+  <text x="295" y="82" text-anchor="middle" class="k">DISPLAY · UI</text>
+  <text x="295" y="102" text-anchor="middle" class="t">Vue 3 + Vite + TS</text>
+  <text x="295" y="120" text-anchor="middle" class="s">IntakeView / JourneyView</text>
+  <text x="295" y="137" text-anchor="middle" class="s">BridgePanel + Agent Chat</text>
+  <text x="295" y="154" text-anchor="middle" class="s">JourneyLine · MaturityRing</text>
+  <text x="295" y="172" text-anchor="middle" class="s">Vite proxies /api → :8000</text>
+</g>
+<g>
+  <rect x="435" y="60" width="250" height="130" rx="12" fill="#F0FDF4" stroke="#166534" stroke-width="2"/>
+  <text x="560" y="82" text-anchor="middle" class="k">HEXAGON · SERVICE</text>
+  <text x="560" y="102" text-anchor="middle" class="t">FastAPI</text>
+  <text x="560" y="120" text-anchor="middle" class="s">/profiles · /analyses · /concepts</text>
+  <text x="560" y="137" text-anchor="middle" class="s">/stacks · /agent/explain|quiz|chat</text>
+  <text x="560" y="154" text-anchor="middle" class="s">deterministic scoring inside</text>
+  <text x="560" y="172" text-anchor="middle" class="s">persists to SQLite</text>
+</g>
+<g>
+  <rect x="705" y="60" width="444" height="130" rx="12" fill="#EDE9FE" stroke="#6D28D9" stroke-width="2"/>
+  <text x="927" y="82" text-anchor="middle" class="k">PARALLELOGRAM · PIPELINE</text>
+  <text x="927" y="102" text-anchor="middle" class="t">Agent chat pipeline (agent_chat.py)</text>
+  <text x="927" y="120" text-anchor="middle" class="s">router → tools → responder · exact-match cache + compaction</text>
+  <text x="927" y="137" text-anchor="middle" class="s">tools: explain_concept · learning_status · generate_diagram · quiz_me · plan_path</text>
+  <text x="927" y="154" text-anchor="middle" class="s">one spec → SVG preview + .drawio download</text>
+  <text x="927" y="172" text-anchor="middle" class="s">ANY failure → curated fallback, HTTP 200</text>
+</g>
+
+<!-- Row 2 -->
+<g>
+  <rect x="175" y="220" width="240" height="120" rx="12" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+  <text x="295" y="242" text-anchor="middle" class="k">NOTE · KNOWLEDGE</text>
+  <text x="295" y="262" text-anchor="middle" class="t">Bridge bank</text>
+  <text x="295" y="280" text-anchor="middle" class="s">idea · per-stack anchor · boundary</text>
+  <text x="295" y="297" text-anchor="middle" class="s">agent.py: personalize + quiz</text>
+  <text x="295" y="314" text-anchor="middle" class="s">curated = source of truth</text>
+</g>
+<g>
+  <polygon points="560,220 685,280 560,340 435,280" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2"/>
+  <text x="560" y="262" text-anchor="middle" class="k">DECISION</text>
+  <text x="560" y="280" text-anchor="middle" class="t">Deterministic scoring</text>
+  <text x="560" y="297" text-anchor="middle" class="s">transfer × level → maturity</text>
+  <text x="560" y="313" text-anchor="middle" class="s">TF target 4 / AWS target 3</text>
+</g>
+<g>
+  <ellipse cx="927" cy="280" rx="222" ry="60" fill="#FFF7ED" stroke="#C2410C" stroke-width="2"/>
+  <text x="927" y="262" text-anchor="middle" class="k">CLOUD · EXTERNAL</text>
+  <text x="927" y="280" text-anchor="middle" class="t">LLM provider (OpenAI-compatible)</text>
+  <text x="927" y="297" text-anchor="middle" class="s">opencode.ai/inference · 8s timeout · schema-validated JSON · tool loop ≤3</text>
+</g>
+
+<!-- Row 3 -->
+<g>
+  <rect x="175" y="370" width="240" height="120" rx="6" fill="#F8FAFC" stroke="#475569" stroke-width="2"/>
+  <text x="295" y="392" text-anchor="middle" class="k">DOCUMENT · FILES (GIT)</text>
+  <text x="295" y="412" text-anchor="middle" class="t">Curated JSON</text>
+  <text x="295" y="430" text-anchor="middle" class="s">concepts.json (23) · bridges.json</text>
+  <text x="295" y="447" text-anchor="middle" class="s">transfer_rules.json (107) · stacks.json (5)</text>
+  <text x="295" y="464" text-anchor="middle" class="s">fallback quizzes + track plans</text>
+</g>
+<g>
+  <ellipse cx="560" cy="372" rx="125" ry="16" fill="#FDE68A" stroke="#92400E" stroke-width="2"/>
+  <rect x="435" y="372" width="250" height="118" fill="#FFFBEB" stroke="#92400E" stroke-width="2"/>
+  <ellipse cx="560" cy="490" rx="125" ry="16" fill="#FDE68A" stroke="#92400E" stroke-width="2"/>
+  <text x="560" y="412" text-anchor="middle" class="k">CYLINDER · DATABASE</text>
+  <text x="560" y="432" text-anchor="middle" class="t">SQLite (bridgeform.db)</text>
+  <text x="560" y="450" text-anchor="middle" class="s">profiles · profile_skills · analyses</text>
+  <text x="560" y="467" text-anchor="middle" class="s">concept_scores · conversations</text>
+</g>
+<g>
+  <rect x="705" y="370" width="444" height="120" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+  <text x="927" y="392" text-anchor="middle" class="k">COMPONENT · TOOL</text>
+  <text x="927" y="412" text-anchor="middle" class="t">draw.io / diagrams.net</text>
+  <text x="927" y="430" text-anchor="middle" class="s">download .drawio from chat · editable VPC / lifecycle / IAM / state</text>
+  <text x="927" y="447" text-anchor="middle" class="s">mxfile generated server-side, SVG preview in chat</text>
+</g>
+
+<!-- Edges top row -->
+<line x1="155" y1="125" x2="172" y2="125" stroke="#92400E" stroke-width="2" marker-end="url(#arr)"/>
+<text x="163" y="115" text-anchor="middle" font-size="10" font-weight="800" fill="#92400E">1</text>
+<line x1="415" y1="125" x2="432" y2="125" stroke="#0E7490" stroke-width="2" marker-end="url(#arr)"/>
+<text x="423" y="115" text-anchor="middle" font-size="10" font-weight="800" fill="#0E7490">2</text>
+<line x1="685" y1="125" x2="702" y2="125" stroke="#6D28D9" stroke-width="2" marker-end="url(#arr)"/>
+<text x="693" y="115" text-anchor="middle" font-size="10" font-weight="800" fill="#6D28D9">3</text>
+<!-- verticals -->
+<line x1="560" y1="190" x2="560" y2="222" stroke="#B91C1C" stroke-width="2" marker-end="url(#arr)"/>
+<text x="572" y="210" font-size="10" font-weight="800" fill="#B91C1C">4 scores maturity</text>
+<line x1="435" y1="280" x2="418" y2="280" stroke="#B45309" stroke-width="2" marker-end="url(#arr)"/>
+<text x="426" y="270" text-anchor="middle" font-size="10" font-weight="800" fill="#B45309">5</text>
+<line x1="500" y1="340" x2="500" y2="368" stroke="#92400E" stroke-width="2" marker-end="url(#arr)"/>
+<text x="512" y="358" font-size="10" font-weight="800" fill="#92400E">6 persist</text>
+<line x1="295" y1="370" x2="360" y2="200" stroke="#475569" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrD)"/>
+<text x="300" y="360" font-size="10" font-weight="800" fill="#475569">7 loads at startup</text>
+<line x1="927" y1="190" x2="927" y2="218" stroke="#C2410C" stroke-width="2" marker-end="url(#arr)"/>
+<text x="939" y="208" font-size="10" font-weight="800" fill="#C2410C">8 /chat/completions</text>
+<line x1="1100" y1="190" x2="1100" y2="368" stroke="#64748B" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrD)"/>
+<text x="1112" y="280" font-size="10" font-weight="800" fill="#64748B">9 SVG + .drawio</text>
+<line x1="750" y1="310" x2="420" y2="310" stroke="#B91C1C" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrD)"/>
+<text x="585" y="300" text-anchor="middle" font-size="10" font-weight="800" fill="#B91C1C">10 curated fallback</text>
+
+<!-- Banner + legend -->
+<rect x="175" y="510" width="974" height="44" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5"/>
+<text x="662" y="537" text-anchor="middle" font-size="12.5" font-style="italic" fill="#475569">UI rule: “Agent offline · curated” banner + retry whenever mode=fallback. Learning never blocks.</text>
+<text x="584" y="578" text-anchor="middle" font-size="10.5" fill="#64748B">actor = person · display = UI · hexagon = service · parallelogram = pipeline · rhombus = decision · note = knowledge · cloud = external LLM · cylinder = database · document = files</text>
+<text x="584" y="596" text-anchor="middle" font-size="10.5" fill="#64748B">1 pick background, goal · 2 REST /api/* · 3 POST /agent/chat · 4 scores maturity · 5 reads bridges · 6 persist/load · 7 loads at startup · 8 /chat/completions · 9 SVG+.drawio · 10 fallback</text>
+<text x="584" y="620" text-anchor="middle" font-size="10.5" fill="#64748B">Source: docs/hld.drawio · browser copies: docs/hld.html + docs/hld.svg</text>
+</svg>

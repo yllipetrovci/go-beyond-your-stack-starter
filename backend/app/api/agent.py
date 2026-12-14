@@ -1,6 +1,7 @@
 """Agent endpoints: personalized bridge and quiz, with curated fallback."""
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 
 from app.api.deps import DbSession
 from app.models.agent import (
@@ -83,6 +84,42 @@ def chat(payload: AgentChatRequest, db: DbSession) -> AgentChatOut:
         raise HTTPException(
             status_code=404, detail=f"Concept {payload.concept_code} not found"
         ) from exc
+
+
+@router.post(
+    "/chat/stream",
+    summary="Ask the learning agent with ChatGPT-style token streaming (SSE)",
+)
+def chat_stream(payload: AgentChatRequest, db: DbSession) -> StreamingResponse:
+    try:
+        # Fail fast on unknown ids so the stream never opens for bad input.
+        from app.services import concepts as _concepts
+
+        if db.get(agent_chat.Analysis, payload.analysis_id) is None:
+            raise HTTPException(
+                status_code=404, detail=f"Analysis {payload.analysis_id} not found"
+            )
+        if payload.concept_code is not None and _concepts.concept_index().get(
+            payload.concept_code
+        ) is None:
+            raise HTTPException(
+                status_code=404, detail=f"Concept {payload.concept_code} not found"
+            )
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 — never open a stream on DB errors
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return StreamingResponse(
+        agent_chat.chat_stream_sse(
+            db,
+            payload.analysis_id,
+            payload.message,
+            concept_code=payload.concept_code,
+            conversation_id=payload.conversation_id,
+        ),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.get(

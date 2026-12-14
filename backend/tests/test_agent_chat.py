@@ -55,8 +55,15 @@ def test_chat_returns_diagram_for_draw_requests(client: TestClient) -> None:
     assert "mxCell" in body["diagram"]["drawio_xml"]
 
 
-def test_chat_auto_diagrams_structural_questions(client: TestClient) -> None:
+def test_chat_no_diagram_without_explicit_request(client: TestClient) -> None:
     body = ask(client, make_analysis(client), "How does state fit into the loop?")
+    assert body["diagram"] is None
+
+
+def test_chat_explicit_draw_request_for_state(client: TestClient) -> None:
+    body = ask(
+        client, make_analysis(client), "How does state fit into the loop? Draw it."
+    )
     assert body["diagram"] is not None
     assert body["diagram"]["title"] == "State in the loop"
 

@@ -37,7 +37,7 @@ COMPACT_AFTER_ASSISTANT_TURNS = 10
 KEEP_RECENT_TURNS = 12
 # Bump when the renderer, templates or copy change so stale cached
 # answers are never served after a deploy.
-CACHE_VERSION = "v2"
+CACHE_VERSION = "v3"
 
 
 class AnalysisNotFound(LookupError):
@@ -387,8 +387,10 @@ def _topic_spec(lowered: str) -> str | None:
 def _rule_route(
     lowered: str, concept: str | None, other: str | None, spec: str | None, wants: bool
 ) -> Route:
+    # Diagrams are explicit-only: no drawing unless the learner asked
+    # with draw/diagram/visual/chart/map it/show me how/draw it.
     if any(word in lowered for word in ("quiz", "test me", "check me", "practice", "exam")):
-        return Route("quiz", concept, None, False, None)
+        return Route("quiz", concept, None, wants, spec if wants else None)
     padded = f" {lowered} "
     if (
         " vs " in padded
@@ -412,15 +414,10 @@ def _rule_route(
             "plan",
         )
     ):
-        return Route("plan", concept, None, False, None)
-    if wants or spec == "vpc" or (spec is not None and "draw" in lowered):
+        return Route("plan", concept, None, wants, spec if wants else None)
+    if wants:
         return Route("diagram", concept, None, True, spec or "lifecycle")
-    if spec is not None and any(
-        word in lowered for word in ("how", "work", "flow", "look", "structure", "layout")
-    ):
-        # Structural topic phrased as a how-question: answer with a diagram.
-        return Route("diagram", concept, None, True, spec)
-    return Route("explain", concept, None, wants, spec if wants else None)
+    return Route("explain", concept, None, False, None)
 
 
 def _compare_pair(
@@ -446,8 +443,9 @@ def _llm_route(
                 "content": "Classify the learner message. Return ONLY JSON: "
                 '{"intent": "explain|compare|plan|quiz|diagram", '
                 '"wants_diagram": true|false}. '
-                "diagram intent = explicitly asks for a drawing OR asks how a "
-                "multi-part system fits together.",
+                "diagram intent ONLY when the learner explicitly asks for a "
+                "drawing (draw/diagram/visual/chart/map it/show me how/draw it). "
+                "Structural how-questions without those words are explain.",
             },
             {"role": "user", "content": message[:1000]},
         ],
@@ -456,9 +454,10 @@ def _llm_route(
     intent = str(payload.get("intent", "")).strip().lower()
     if intent not in {"explain", "compare", "plan", "quiz", "diagram"}:
         return None
-    diagram = bool(payload.get("wants_diagram", False))
-    if intent == "diagram":
-        diagram = True
+    diagram = bool(payload.get("wants_diagram", False)) or wants
+    if intent == "diagram" and not diagram:
+        # LLM guessed a diagram without an explicit ask: answer in words.
+        intent = "explain"
     return Route(intent, concept, other, diagram, spec if diagram else None)
 
 
@@ -863,14 +862,10 @@ def _fallback_respond(
             f"Where it breaks: {info['boundary']}"
         )
 
-    if route.wants_diagram or (route.intent == "diagram"):
+    if route.wants_diagram:
         spec = route.diagram_spec or _spec_for_concept(route.concept_code)
         diagram = tool_diagram(spec, stack_label)
-        if route.intent == "diagram" and not route.wants_diagram:
-            title = str(diagram["title"]).lower()
-            reply += f"\n\nI drew **{title}** below — save it or open it in draw.io."
-        elif route.wants_diagram:
-            reply += "\n\nDiagram attached — download the `.drawio` file to edit it."
+        reply += "\n\nDiagram attached — download the `.drawio` file to edit it."
 
     return {
         "reply": reply,
@@ -930,8 +925,9 @@ def quiz_out(value: object) -> ChatQuizOut | None:
 _CHAT_SYSTEM = (
     "You tutor Terraform to a developer, in their background stack's vocabulary. "
     "Be concrete and short. Cite concept codes like TF-08 when relevant. "
-    "Never invent Terraform features. When the learner asks how parts fit "
-    "together, call generate_diagram instead of describing boxes in prose."
+    "Never invent Terraform features. Only call generate_diagram when the learner "
+    "explicitly asked for a drawing (draw/diagram/visual/chart). Otherwise "
+    "answer in words, never proactively attach a diagram."
 )
 
 _TOOLS = [
@@ -960,7 +956,8 @@ _TOOLS = [
         "function": {
             "name": "generate_diagram",
             "description": (
-                "Render a structural diagram. "
+                "Render a structural diagram. ONLY call this when the learner "
+                "explicitly asked for a drawing. "
                 "Spec: lifecycle, vpc, iam, state, concept."
             ),
             "parameters": {
@@ -1131,3 +1128,366 @@ def _llm_text(messages: list[dict], resolved: Settings) -> str:
 
 def _llm_json(messages: list[dict], resolved: Settings) -> dict:
     return agent_service._parse_json(_llm_text(messages, resolved))
+
+
+# ---------------------------------------------------------------------------
+# Streaming: ChatGPT-style progressive replies over SSE
+# ---------------------------------------------------------------------------
+
+
+def _chunk_words(text: str, size: int = 4) -> list[str]:
+    words = text.split()
+    if not words:
+        return [text]
+    return [
+        " ".join(words[i : i + size]) + (" " if i + size < len(words) else "")
+        for i in range(0, len(words), size)
+    ]
+
+
+def _chat_llm_stream(messages: list[dict], resolved: Settings):
+    """Yield content deltas from an OpenAI-compatible SSE stream."""
+    import urllib.request
+
+    body = json.dumps(
+        {
+            "model": resolved.llm_model,
+            "temperature": resolved.llm_temperature,
+            "stream": True,
+            "tools": _TOOLS,
+            "messages": messages,
+        }
+    ).encode("utf-8")
+    request = urllib.request.Request(
+        resolved.llm_base_url.rstrip("/") + "/chat/completions",
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+            "Authorization": f"Bearer {resolved.llm_api_key.get_secret_value()}",
+            "User-Agent": "bridgeform/0.1",
+            "x-opencode-session": "bridgeform-demo",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=resolved.llm_timeout_seconds) as response:
+        buffer = b""
+        while True:
+            piece = response.read(1024)
+            if not piece:
+                break
+            buffer += piece
+            while b"\n" in buffer:
+                raw_line, buffer = buffer.split(b"\n", 1)
+                line = raw_line.strip()
+                if not line or not line.startswith(b"data:"):
+                    continue
+                data = line[5:].strip()
+                if data == b"[DONE]":
+                    return
+                try:
+                    obj = json.loads(data.decode("utf-8"))
+                except ValueError:
+                    continue
+                choices = obj.get("choices") or []
+                if not choices:
+                    continue
+                delta = (choices[0].get("delta") or {}).get("content")
+                # Some gateways send message.content even in stream mode.
+                if delta is None:
+                    delta = (choices[0].get("message") or {}).get("content")
+                if delta:
+                    yield str(delta)
+                if choices[0].get("finish_reason"):
+                    # Keep draining [DONE]; the outer loop exits on EOF.
+                    continue
+
+
+def _stream_context(
+    db: Session, analysis: Analysis, stack_id: str, stack_label: str, route: Route
+) -> tuple[str, dict | None, dict | None]:
+    """Run local tools once (no LLM) and build the prompt context + attachments."""
+    status = _tool_status(db, analysis.id)
+    diagram = None
+    quiz = None
+    bits: list[str] = []
+    if route.intent == "plan":
+        if status["next"]:
+            nxt = f"Next lesson: {status['next']} ({status['next_code']})."
+        else:
+            nxt = "All lessons mastered."
+        queue = ", ".join(status["queue"][:3])
+        bits.append(
+            f"{nxt} Done {status['done']}/{status['total']}. Queue: {queue}."
+        )
+    elif route.intent == "quiz":
+        code = route.concept_code or "TF-01"
+        data = _tool_quiz(code)
+        quiz = {
+            "question": data["question"],
+            "options": data["options"],
+            "answer": data["answer"],
+            "explanation": data["explanation"],
+        }
+        title = concepts.concept_index()[code].title
+        options = " | ".join(data["options"])
+        bits.append(f"Practice check for {title} ({code}): {data['question']} Options: {options}")
+    elif route.intent == "compare" and route.concept_code and route.other_code:
+        first = _tool_explain(route.concept_code, stack_id)
+        second = _tool_explain(route.other_code, stack_id)
+        bits.append(f"{first['title']}: {first['idea']} Boundary: {first['boundary']}")
+        bits.append(f"{second['title']}: {second['idea']} Boundary: {second['boundary']}")
+    else:
+        code = route.concept_code or (status["next_code"] or "TF-01")
+        info = _tool_explain(code, stack_id)
+        anchor = ""
+        if info["anchor_label"]:
+            anchor = (
+                f" Anchor in {stack_label}: {info['anchor_label']}"
+                f" — {info['anchor_note']}."
+            )
+        bits.append(
+            f"{info['title']} ({code}): {info['idea']}.{anchor}"
+            f" Boundary: {info['boundary']}"
+        )
+    if route.wants_diagram:
+        spec = route.diagram_spec or _spec_for_concept(route.concept_code)
+        diagram = tool_diagram(spec, stack_label)
+        bits.append(
+            "Diagram is attached separately;"
+            " do not describe it box by box."
+        )
+    return ("\n".join(bits)[:3000], diagram, quiz)
+
+
+def chat_stream_events(
+    db: Session,
+    analysis_id: int,
+    message: str,
+    concept_code: str | None = None,
+    conversation_id: str | None = None,
+    settings: Settings | None = None,
+):
+    """Yield SSE-ready dicts: status → meta → token* → done (or error).
+
+    Fast by design: routing uses keyword rules only (no LLM classify call) and
+    the responder makes ONE streaming LLM call instead of the 3-call tool loop.
+    """
+    from app.models.db import Analysis as _Analysis
+
+    resolved = settings or get_settings()
+    analysis = db.get(_Analysis, analysis_id)
+    if analysis is None:
+        yield {"type": "error", "message": f"Analysis {analysis_id} not found"}
+        return
+    if concept_code is not None and concepts.concept_index().get(concept_code) is None:
+        yield {"type": "error", "message": f"Concept {concept_code} not found"}
+        return
+
+    yield {"type": "status", "message": "Understanding your question…"}
+    conversation = _load_or_create(db, analysis_id, concept_code, conversation_id)
+    stack = concepts.get_stack(analysis.stack_id)
+    stack_id = stack.id if stack else concepts.default_stack_id()
+    stack_label = stack.label if stack else stack_id
+
+    # Rule router only here: saves the extra LLM classify round-trip, so the
+    # first token arrives ~one call sooner than the non-streaming endpoint.
+    lowered = message.lower()
+    draw_words = (
+        "draw",
+        "diagram",
+        "visual",
+        "chart",
+        "map it",
+        "show me how",
+        "draw it",
+    )
+    route = _rule_route(
+        lowered,
+        concept_code or conversation.concept_code,
+        None,
+        _topic_spec(lowered),
+        any(w in lowered for w in draw_words),
+    )
+
+    yield {"type": "status", "message": "Checking cache…"}
+    cache_key = _cache_key(stack_id, route, message, db, analysis_id)
+    cached = _cache_get(db, cache_key) if cache_key else None
+    if cached is not None:
+        payload = cached
+        yield {
+            "type": "meta",
+            "mode": payload.get("mode", "fallback"),
+            "conversation_id": conversation.id,
+            "diagram": payload.get("diagram"),
+            "quiz": payload.get("quiz"),
+            "followups": list(payload.get("followups", [])),
+        }
+        for chunk in _chunk_words(str(payload.get("reply", ""))):
+            yield {"type": "token", "text": chunk}
+        turns = _append_turn(db, conversation, message, payload)
+        history = [
+            ChatTurnOut(
+                role=t["role"],
+                content=str(t["content"]),
+                diagram=diagram_out(t.get("diagram")),
+                quiz=quiz_out(t.get("quiz")),
+            )
+            for t in turns
+        ]
+        yield {
+            "type": "done",
+            "mode": payload.get("mode", "fallback"),
+            "conversation_id": conversation.id,
+            "reply": str(payload.get("reply", "")),
+            "diagram": payload.get("diagram"),
+            "quiz": payload.get("quiz"),
+            "followups": list(payload.get("followups", [])),
+            "compacted": False,
+            "history": [h.model_dump() for h in history],
+        }
+        return
+
+    yield {"type": "status", "message": "Gathering Terraform context…"}
+    context, diagram, quiz = _stream_context(
+        db, analysis, stack_id, stack_label, route
+    )
+    followups = list(_FOLLOWUPS.get(route.intent, _FOLLOWUPS["explain"]))
+
+    if not resolved.llm_configured:
+        payload = _fallback_respond(db, analysis, stack_id, stack_label, route)
+        yield {
+            "type": "meta",
+            "mode": "fallback",
+            "conversation_id": conversation.id,
+            "diagram": payload.get("diagram"),
+            "quiz": payload.get("quiz"),
+            "followups": list(payload.get("followups", [])),
+        }
+        for chunk in _chunk_words(str(payload["reply"])):
+            yield {"type": "token", "text": chunk}
+        if cache_key:
+            _cache_put(db, cache_key, {**payload, "mode": "fallback"})
+        turns = _append_turn(db, conversation, message, payload)
+        history = [
+            ChatTurnOut(
+                role=t["role"],
+                content=str(t["content"]),
+                diagram=diagram_out(t.get("diagram")),
+                quiz=quiz_out(t.get("quiz")),
+            )
+            for t in turns
+        ]
+        yield {
+            "type": "done",
+            "mode": "fallback",
+            "conversation_id": conversation.id,
+            "reply": str(payload["reply"]),
+            "diagram": payload.get("diagram"),
+            "quiz": payload.get("quiz"),
+            "followups": list(payload.get("followups", [])),
+            "compacted": False,
+            "history": [h.model_dump() for h in history],
+        }
+        return
+
+    scope = route.concept_code or "none"
+    messages = [
+        {"role": "system", "content": _CHAT_SYSTEM},
+        {
+            "role": "system",
+            "content": (
+                f"Learner background: {stack_label} ({stack_id}). "
+                f"Scoped concept: {scope}. Intent: {route.intent}."
+            ),
+        },
+        {
+            "role": "system",
+            "content": f"Curated context (do not contradict): {context}",
+        },
+        {"role": "user", "content": message[:1000]},
+    ]
+    yield {
+        "type": "meta",
+        "mode": "llm",
+        "conversation_id": conversation.id,
+        "diagram": diagram,
+        "quiz": quiz,
+        "followups": followups,
+    }
+    yield {"type": "status", "message": "Asking the model…"}
+    full = ""
+    try:
+        for delta in _chat_llm_stream(messages, resolved):
+            full += delta
+            yield {"type": "token", "text": delta}
+        if not full.strip():
+            raise ValueError("empty stream")
+        payload = {"reply": full, "diagram": diagram, "quiz": quiz, "followups": followups}
+        mode = "llm"
+    except Exception:
+        payload = _fallback_respond(db, analysis, stack_id, stack_label, route)
+        payload["reply"] += (
+            "\n\n_(The live model was unreachable,"
+            " so this is the curated answer.)_"
+        )
+        mode = "fallback"
+        yield {
+            "type": "meta",
+            "mode": mode,
+            "conversation_id": conversation.id,
+            "diagram": payload.get("diagram"),
+            "quiz": payload.get("quiz"),
+            "followups": list(payload.get("followups", [])),
+        }
+        for chunk in _chunk_words(str(payload["reply"])):
+            full += chunk
+            yield {"type": "token", "text": chunk}
+        payload = {
+            "reply": full,
+            "diagram": payload.get("diagram"),
+            "quiz": payload.get("quiz"),
+            "followups": list(payload.get("followups", [])),
+        }
+    if cache_key:
+        _cache_put(db, cache_key, {**payload, "mode": mode})
+    turns = _append_turn(db, conversation, message, payload)
+    compacted = _maybe_compact(db, conversation, resolved)
+    if compacted:
+        turns = [dict(t) for t in conversation.turns if isinstance(t, dict)]
+    history = [
+        ChatTurnOut(
+            role=t["role"],
+            content=str(t["content"]),
+            diagram=diagram_out(t.get("diagram")),
+            quiz=quiz_out(t.get("quiz")),
+        )
+        for t in turns
+    ]
+    yield {
+        "type": "done",
+        "mode": mode,
+        "conversation_id": conversation.id,
+        "reply": str(payload["reply"]),
+        "diagram": payload.get("diagram"),
+        "quiz": payload.get("quiz"),
+        "followups": list(payload.get("followups", [])),
+        "compacted": compacted,
+        "history": [h.model_dump() for h in history],
+    }
+
+
+def chat_stream_sse(
+    db: Session,
+    analysis_id: int,
+    message: str,
+    concept_code: str | None = None,
+    conversation_id: str | None = None,
+    settings: Settings | None = None,
+):
+    """Format chat_stream_events() as SSE lines for StreamingResponse."""
+    events = chat_stream_events(
+        db, analysis_id, message, concept_code, conversation_id, settings
+    )
+    for event in events:
+        yield f"data: {json.dumps(event)}\n\n"

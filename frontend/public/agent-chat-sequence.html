@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridgeform — Agent chat sequence</title>
+<style>
+  * { box-sizing:border-box; }
+  :root { --ink:#0F172A; --muted:#475569; --line:#E2E8F0; --bg:#F1F5F9; }
+  body { margin:0; font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); line-height:1.45; }
+  header { background:#0F172A; color:#fff; padding:26px 32px; }
+  header .eyebrow { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#C4B5FD; font-weight:800; }
+  header h1 { margin:6px 0; font-size:24px; letter-spacing:-.02em; }
+  header p { margin:0; color:#CBD5E1; font-size:13px; }
+  header code { background:#1E293B; color:#FDE68A; padding:1px 6px; border-radius:6px; font-size:12px; }
+  main { max-width:1180px; margin:0 auto; padding:24px 20px 48px; }
+  .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+  .toolbar a, .toolbar button { font:inherit; font-size:12px; font-weight:700; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 12px; cursor:pointer; text-decoration:none; color:var(--ink); }
+  .toolbar .primary { background:#0F172A; color:#fff; border-color:#0F172A; }
+  .participants { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; position:sticky; top:0; z-index:5; background:var(--bg); padding:8px 0; }
+  .p { border:2px solid; border-radius:12px; padding:8px 6px; text-align:center; font-size:11.5px; font-weight:800; background:#fff; }
+  .p small { display:block; font-weight:500; color:var(--muted); font-size:10.5px; }
+  .p-user{border-color:#9A3412;background:#FFF7ED;} .p-fe{border-color:#0E7490;background:#ECFEFF;}
+  .p-api{border-color:#15803D;background:#F0FDF4;} .p-pipe{border-color:#6D28D9;background:#EDE9FE;}
+  .p-cache{border-color:#B45309;background:#FFFBEB;} .p-llm{border-color:#C2410C;background:#FFF7ED;}
+  .p-dl{border-color:#64748B;background:#fff;border-style:dashed;}
+  .steps { display:grid; gap:10px; margin-top:6px; }
+  .msg { background:#fff; border:1px solid var(--line); border-left-width:6px; border-radius:10px; padding:10px 14px; font-size:12.5px; box-shadow:0 8px 20px -16px rgb(15 23 42 / 40%); }
+  .msg .meta { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:4px; }
+  .msg .n { font-size:11px; font-weight:800; background:#0F172A; color:#fff; border-radius:999px; padding:1px 8px; }
+  .msg .arrow { font-weight:800; }
+  .msg code { font-family:Consolas,Menlo,monospace; font-size:11.5px; background:#F1F5F9; padding:1px 6px; border-radius:6px; }
+  .m-learner{border-left-color:#0F172A;} .m-fe{border-left-color:#0E7490;} .m-api{border-left-color:#15803D;}
+  .m-pipe{border-left-color:#6D28D9;} .m-cache-hit{border-left-color:#16A34A;border-style:dashed;} .m-llm{border-left-color:#C2410C;}
+  .m-fallback{border-left-color:#B91C1C; background:#FEF2F2;} .m-done{border-left-color:#0F172A;}
+  .note { background:#FFFBEB; border:1px solid #FDE68A; border-radius:10px; padding:11px 14px; font-size:12.5px; margin-top:14px; }
+  .legend { text-align:center; color:var(--muted); font-size:11.5px; margin-top:12px; }
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; font-size:12.5px; }
+  .card h2 { font-size:12px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  @media (max-width:900px){ .participants{grid-template-columns:repeat(3,1fr); position:static;} .two-col{grid-template-columns:1fr;} }
+  @media print { .toolbar{display:none;} body{background:#fff;} .participants{position:static;} }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Bridgeform &middot; Agent chat sequence</div>
+  <h1>POST /api/agent/chat — router → tools → responder, cache + fallback</h1>
+  <p>Source of truth: <code>docs/agent-chat-sequence.drawio</code> (Extras → Edit Diagram in draw.io). Example message: <code>“Explain TF-07 in my Docker terms + draw it”</code>.</p>
+</header>
+<main>
+  <div class="toolbar">
+    <button class="primary" onclick="window.print()">Print / Save as PDF</button>
+    <a href="./hld.html">← Open HLD</a>
+    <a href="./agent-chat-sequence.drawio" download>Download .drawio</a>
+  </div>
+
+  <div class="participants">
+    <div class="p p-user">🧑 Learner<small>actor</small></div>
+    <div class="p p-fe">Vue: BridgePanel<small>Agent Chat</small></div>
+    <div class="p p-api">FastAPI<small>POST /agent/chat</small></div>
+    <div class="p p-pipe">agent_chat.chat()<small>pipeline</small></div>
+    <div class="p p-cache">Router + Cache<small>+ SQLite</small></div>
+    <div class="p p-llm">Tools + LLM<small>(or templates)</small></div>
+    <div class="p p-dl">Learner sees<small>reply + SVG/.drawio</small></div>
+  </div>
+
+  <div class="steps">
+    <div class="msg m-learner"><div class="meta"><span class="n">1</span><span class="arrow">Learner → Chat UI</span></div><code>“Explain TF-07 in my Docker terms + draw it”</code></div>
+    <div class="msg m-fe"><div class="meta"><span class="n">2</span><span class="arrow">Chat UI → API</span></div><code>POST /api/agent/chat {analysis_id, message, concept_code}</code></div>
+    <div class="msg m-api"><div class="meta"><span class="n">3</span><span class="arrow">API → pipeline</span></div><code>chat(db)</code>: load Analysis, validate concept, load-or-create Conversation</div>
+    <div class="msg m-pipe"><div class="meta"><span class="n">4</span><span class="arrow">pipeline → cache/router</span></div><code>_route()</code>: LLM classify → <code>{explain, TF-07, wants_diagram}</code> else keyword rules</div>
+    <div class="msg m-pipe"><div class="meta"><span class="n">5</span><span class="arrow">pipeline → cache</span></div><code>_cache_key(stack+intent+codes+progress)</code> → <code>_cache_get</code></div>
+    <div class="msg m-cache-hit"><div class="meta"><span class="n">6a</span><span class="arrow">cache → pipeline (HIT)</span></div>return cached reply (<code>mode</code> preserved) — dashed fast path</div>
+    <div class="msg m-llm"><div class="meta"><span class="n">6b</span><span class="arrow">pipeline → tools (MISS)</span></div><code>explain_concept(TF-07) + learning_status + generate_diagram(state)</code></div>
+    <div class="msg m-llm"><div class="meta"><span class="n">7</span><span class="arrow">tools/LLM → pipeline</span></div>LLM tool-loop (≤3): <code>_chat_llm → tool_calls → _run_tool → reply</code> &nbsp;|&nbsp; no key → curated templates</div>
+    <div class="msg m-fallback"><div class="meta"><span class="n">8</span><span class="arrow">fallback</span></div>on <b>ANY</b> exception → curated bridge + deterministic quiz + <code>“(live model unreachable)”</code></div>
+    <div class="msg m-done"><div class="meta"><span class="n">9</span><span class="arrow">pipeline → cache</span></div><code>_cache_put + _append_turn(user+assistant) + _maybe_compact</code> after 10 replies</div>
+    <div class="msg m-api"><div class="meta"><span class="n">10</span><span class="arrow">API → Chat UI</span></div><code>AgentChatOut {mode llm|fallback, reply, diagram{svg, drawio_xml}, quiz, followups, history}</code></div>
+    <div class="msg m-learner"><div class="meta"><span class="n">11</span><span class="arrow">Chat UI → Learner</span></div>renders reply + SVG preview + Download <code>.drawio</code> + <code>“Agent offline · curated”</code> if fallback</div>
+  </div>
+
+  <div class="note"><b>Notes:</b> HTTP stays <code>200</code> on fallback · quiz is practice-only (never moves maturity) · progress moves only via <code>…/progress {delta}</code> · <code>plan</code> intent reads live <code>concept_scores</code>.</div>
+
+  <div class="two-col">
+    <div class="card"><h2>Tools the LLM can call</h2><code>explain_concept</code> · <code>learning_status</code> · <code>generate_diagram</code> · <code>quiz_me</code> · <code>plan_path</code><br><br>Diagrams render twice from one spec: <b>SVG preview</b> + <b>draw.io mxfile download</b> (VPC / lifecycle / IAM / state).</div>
+    <div class="card"><h2>Demo lines</h2>“Explain TF-07 in my Docker terms and draw how state fits in the loop” → personalized sentence + state diagram.<br><br>“Quiz me on TF-08” → 4-option check. Kill the key → same flow, curated banner.</div>
+  </div>
+
+  <p class="legend">solid = live path · dashed = cache hit / fallback · colors match HLD pipeline stages</p>
+</main>
+</body>
+</html>

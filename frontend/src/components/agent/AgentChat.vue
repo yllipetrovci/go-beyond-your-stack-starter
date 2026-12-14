@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
-import { agentChat, ApiError, deleteConversation, listConversations, resumeConversation } from '../../api/client'
+import { agentChat, agentChatStream, ApiError, deleteConversation, listConversations, resumeConversation } from '../../api/client'
 import type { ChatSession, ChatTurn } from '../../types/agent'
 import type { AnalysisConcept } from '../../types/analysis'
 import { sanitizeSvg } from '../../lib/sanitizeSvg'
@@ -21,6 +21,7 @@ const emit = defineEmits<{
 const turns = ref<ChatTurn[]>([])
 const input = ref('')
 const sending = ref(false)
+const statusMessage = ref('Talking to the model…')
 const error = ref('')
 const conversationId = ref<string | null>(null)
 const compactedNote = ref(false)
@@ -131,7 +132,7 @@ function greet(): void {
   turns.value = [
     {
       role: 'assistant',
-      content: `Hi! Ask me anything${scope} — ideas, comparisons, what to learn next. For tricky parts I'll draw you a diagram you can open in draw.io.`,
+      content: `Hi! Ask me anything${scope} — ideas, comparisons, what to learn next. Just say “draw it” when you want a diagram you can open in draw.io.`,
       diagram: null,
       quiz: null,
     },
@@ -216,25 +217,75 @@ async function send(text?: string): Promise<void> {
   if (!message || sending.value) return
   lastSent.value = message
   sending.value = true
+  statusMessage.value = 'Understanding your question…'
   error.value = ''
   input.value = ''
+  // Optimistic user turn so the chat feels instant, then a live assistant
+  // turn that fills token-by-token like ChatGPT.
+  turns.value = [...turns.value, { role: 'user', content: message, diagram: null, quiz: null }]
+  const assistantIndex = turns.value.length
+  turns.value = [...turns.value, { role: 'assistant', content: '', diagram: null, quiz: null }]
+  void nextTick(() => scrollDown())
   try {
-    const response = await agentChat({
-      analysisId: props.analysisId,
-      message,
-      conceptCode: props.concept?.code,
-      conversationId: conversationId.value ?? undefined,
-    })
+    let streamed = false
+    const response = await agentChatStream(
+      {
+        analysisId: props.analysisId,
+        message,
+        conceptCode: props.concept?.code,
+        conversationId: conversationId.value ?? undefined,
+      },
+      {
+        onStatus: (status) => {
+          statusMessage.value = status
+        },
+        onToken: (token) => {
+          streamed = true
+          const next = [...turns.value]
+          const current = next[assistantIndex] ?? { role: 'assistant', content: '', diagram: null, quiz: null }
+          next[assistantIndex] = { ...current, content: `${current.content}${token}` }
+          turns.value = next
+          void nextTick(() => scrollDown())
+        },
+      },
+    )
     conversationId.value = response.conversation_id
     storeId(response.conversation_id)
-    turns.value = response.history
+    // Server history already contains the full reply + diagram/quiz.
+    turns.value = response.history.length ? response.history : turns.value
     followups.value = response.suggested_followups
     if (response.compacted) compactedNote.value = true
     void loadSessions()
+    if (!streamed) statusMessage.value = 'Talking to the model…'
   } catch (cause) {
+    // If nothing streamed, fall back to the non-streaming endpoint once
+    // (e.g. proxies that buffer SSE), then surface the error.
+    if (turns.value[assistantIndex]?.content === '') {
+      try {
+        const response = await agentChat({
+          analysisId: props.analysisId,
+          message,
+          conceptCode: props.concept?.code,
+          conversationId: conversationId.value ?? undefined,
+        })
+        conversationId.value = response.conversation_id
+        storeId(response.conversation_id)
+        turns.value = response.history
+        followups.value = response.suggested_followups
+        if (response.compacted) compactedNote.value = true
+        void loadSessions()
+        return
+      } catch (fallbackCause) {
+        error.value = messageFor(fallbackCause)
+        // Remove the empty assistant bubble so retry looks clean.
+        turns.value = turns.value.filter((_, i) => i !== assistantIndex)
+        return
+      }
+    }
     error.value = messageFor(cause)
   } finally {
     sending.value = false
+    statusMessage.value = 'Talking to the model…'
     void nextTick(() => scrollDown())
   }
 }
@@ -399,12 +450,13 @@ function messageFor(cause: unknown): string {
             </button>
           </div>
 
-          <div v-if="sending" class="turn assistant">
+          <div v-if="sending && !turns[turns.length - 1]?.content" class="turn assistant">
             <div class="bubble thinking" aria-label="Thinking">
               <span></span><span></span><span></span>
             </div>
-            <p class="thinking-note">Talking to the model — can take ~10 seconds…</p>
+            <p class="thinking-note">{{ statusMessage }}</p>
           </div>
+          <p v-else-if="sending" class="thinking-note" role="status">{{ statusMessage }}</p>
 
           <p v-if="compactedNote" class="compact" role="status">
             ✦ Long chat compacted — I kept the key points and dropped the rest.
